@@ -13,8 +13,12 @@
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   
-  <!-- FontAwesome 6 Pro Icons -->
+  <!-- FontAwesome 6 Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <!-- QR Code Generator (qrcodejs) & Decoder (jsQR fallback) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
 
   <script>
     tailwind.config = {
@@ -50,9 +54,8 @@
   <style>
     body {
       font-family: 'Kantumruy Pro', sans-serif;
-      background-color: #f8fafc;
-      background-image: radial-gradient(#e2e8f0 1px, transparent 1px);
-      background-size: 24px 24px;
+      background-color: #f3f6fb;
+      line-height: 1.6;
     }
 
     /* Custom Smooth Scrollbar */
@@ -62,42 +65,31 @@
     ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
     /* Keyframe Animations */
-    @keyframes floatSoft {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-4px); }
-    }
-    .animate-float { animation: floatSoft 4s ease-in-out infinite; }
-
     @keyframes scaleIn {
-      from { opacity: 0; transform: scale(0.95); }
+      from { opacity: 0; transform: scale(0.96); }
       to { opacity: 1; transform: scale(1); }
     }
-    .animate-scaleIn { animation: scaleIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-
-    @keyframes pulseGlow {
-      0%, 100% { opacity: 0.6; transform: scale(1); }
-      50% { opacity: 1; transform: scale(1.05); }
-    }
-    .animate-glow { animation: pulseGlow 2.5s infinite; }
+    .animate-scaleIn { animation: scaleIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 
     /* Micro-interactions for buttons */
     .btn-action {
-      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
       position: relative;
       overflow: hidden;
     }
     .btn-action:hover:not(:disabled) {
-      transform: translateY(-2px);
+      transform: translateY(-1px);
     }
     .btn-action:active:not(:disabled) {
-      transform: translateY(0px) scale(0.98);
+      transform: translateY(0px) scale(0.985);
     }
 
     /* Print Formatting */
     @media print {
-      body * { visibility: hidden; }
-      #printableMonthlyReport, #printableMonthlyReport * { visibility: visible; }
-      #printableMonthlyReport {
+      body:not(.print-qr-mode) * { visibility: hidden; }
+      body:not(.print-qr-mode) #printableMonthlyReport,
+      body:not(.print-qr-mode) #printableMonthlyReport * { visibility: visible; }
+      body:not(.print-qr-mode) #printableMonthlyReport {
         position: absolute;
         left: 0;
         top: 0;
@@ -107,6 +99,22 @@
         box-shadow: none !important;
         border: none !important;
       }
+
+      body.print-qr-mode * { visibility: hidden; }
+      body.print-qr-mode #printableQrArea,
+      body.print-qr-mode #printableQrArea * { visibility: visible; }
+      body.print-qr-mode #printableQrArea {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: white !important;
+        padding: 0 !important;
+      }
+      body.print-qr-mode.print-qr-gate-only #staffQrCardsSection { display: none !important; }
+      body.print-qr-mode.print-qr-cards-only #gateQrSection { display: none !important; }
+      .qr-card-item { break-inside: avoid; page-break-inside: avoid; }
+
       .no-print { display: none !important; }
       table { border-collapse: collapse !important; width: 100% !important; font-size: 11px !important; }
       th, td { border: 1px solid #1e293b !important; padding: 4px 6px !important; }
@@ -116,50 +124,60 @@
 <body class="text-slate-800 min-h-screen flex flex-col antialiased selection:bg-indigo-500 selection:text-white">
 
   <!-- ==================== TOP NAVIGATION HEADER ==================== -->
-  <header class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white shadow-xl sticky top-0 z-40 no-print backdrop-blur-md bg-opacity-95 border-b border-indigo-900/40">
-    <div class="max-w-6xl mx-auto px-4 py-3.5 flex items-center justify-between gap-4">
+  <header class="bg-white/95 backdrop-blur-md sticky top-0 z-40 no-print border-b border-slate-200/80 shadow-xs">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
       
       <!-- Brand & School Info -->
-      <div class="flex items-center space-x-3.5">
-        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 to-blue-600 flex items-center justify-center text-white text-xl shadow-lg shadow-indigo-500/25 ring-2 ring-white/10">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center text-white text-lg shadow-md shadow-indigo-600/20">
           <i class="fa-solid fa-graduation-cap"></i>
         </div>
         <div>
-          <h1 class="text-base sm:text-lg font-bold leading-tight tracking-wide text-white flex items-center gap-2" id="navSchoolName">
-            សាលារៀនយើង
-            <span class="text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-2 py-0.5 rounded-full hidden sm:inline-block">វត្តមានបុគ្គលិក</span>
-            <span class="text-[10px] font-bold bg-indigo-500/30 text-indigo-200 border border-indigo-400/30 px-2 py-0.5 rounded-full font-mono">v2.5.0</span>
+          <h1 class="text-base sm:text-lg font-bold leading-snug text-slate-900 flex items-center gap-2">
+            <span id="navSchoolNameText">សាលារៀនយើង</span>
+            <span class="text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/80 px-2 py-0.5 rounded-full font-mono">v3.1</span>
           </h1>
-          <p class="text-xs text-indigo-200/80 font-medium">Staff Attendance & Leave Management System</p>
+          <p class="text-xs text-slate-500 font-medium hidden sm:block">ប្រព័ន្ធកត់ត្រាវត្តមាន និងច្បាប់បុគ្គលិក</p>
         </div>
       </div>
       
-      <!-- Google Drive Badge Pill -->
-      <button onclick="switchTab('admin')" title="ចុចដើម្បីកំណត់គណនី Google Drive" class="group flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 hover:border-indigo-500/50 shadow-sm transition-all duration-300">
-        <div class="w-6 h-6 rounded-full bg-white/10 flex items-center justify-center text-amber-400 text-xs group-hover:scale-110 transition-transform">
-          <i class="fa-brands fa-google-drive"></i>
-        </div>
-        <div class="text-left leading-none">
-          <span class="text-[10px] uppercase font-bold tracking-wider text-slate-400 block">Google Drive</span>
-          <span id="dispDriveAccount" class="text-xs font-semibold text-white tracking-tight">school.admin@gmail.com</span>
-        </div>
-        <i class="fa-solid fa-angle-right text-xs text-slate-400 group-hover:translate-x-0.5 transition-transform ml-0.5"></i>
-      </button>
+      <div class="flex items-center gap-2">
+        <!-- Admin Mode Status / Lock Toggle Pill -->
+        <button onclick="toggleAdminLock()" id="adminModeBtn" title="ចុចដើម្បីប្ដូររវាងគណនី Admin និងរបៀបបុគ្គលិក" class="group flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-all duration-200">
+          <i id="adminModeIcon" class="fa-solid fa-unlock-keyhole text-emerald-600 text-xs"></i>
+          <span id="adminModeLabel" class="text-xs font-bold text-emerald-800">គណនី Admin</span>
+        </button>
+
+        <!-- Google Drive Badge Pill -->
+        <button onclick="switchTab('admin'); switchAdminSubTab('system');" title="ចុចដើម្បីកំណត់គណនី Google Drive" class="group flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 transition-all duration-200">
+          <div class="w-6 h-6 rounded-lg bg-amber-50 flex items-center justify-center text-amber-600 text-xs">
+            <i class="fa-brands fa-google-drive"></i>
+          </div>
+          <div class="text-left leading-tight hidden md:block">
+            <span class="text-[10px] font-bold text-slate-400 block">Google Drive</span>
+            <span id="dispDriveAccount" class="text-xs font-semibold text-slate-700">school.admin@gmail.com</span>
+          </div>
+        </button>
+      </div>
 
     </div>
 
-    <!-- Modern Floating Pill Navigation Bar -->
-    <div class="max-w-6xl mx-auto px-4 py-1.5 flex gap-1.5 overflow-x-auto border-t border-slate-800/80">
-      <button onclick="switchTab('checkin')" id="tab-checkin" class="tab-btn whitespace-nowrap px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-indigo-600/90 shadow-sm flex items-center gap-2 transition-all duration-200">
-        <i class="fa-solid fa-clock-rotate-left"></i> កត់ត្រាវត្តមាន (Check In/Out)
+    <!-- Clean Navigation Tabs -->
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex gap-1.5 overflow-x-auto border-t border-slate-100 bg-slate-50/70">
+      <button onclick="switchTab('checkin')" id="tab-checkin" class="tab-btn whitespace-nowrap px-4 py-2 rounded-xl text-xs sm:text-[13px] font-bold text-white bg-indigo-600 shadow-sm flex items-center gap-2 transition-all duration-200">
+        <i class="fa-solid fa-clock-rotate-left"></i> កត់ត្រាវត្តមាន
       </button>
-      <button onclick="switchTab('leave')" id="tab-leave" class="tab-btn whitespace-nowrap px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800/50 flex items-center gap-2 transition-all duration-200">
-        <i class="fa-regular fa-calendar-xmark"></i> សុំច្បាប់ (Leave)
+      <button onclick="switchTab('leave')" id="tab-leave" class="tab-btn whitespace-nowrap px-4 py-2 rounded-xl text-xs sm:text-[13px] font-semibold text-slate-600 hover:text-slate-900 hover:bg-white flex items-center gap-2 transition-all duration-200">
+        <i class="fa-regular fa-calendar-xmark"></i> សុំច្បាប់ឈប់សម្រាក
+        <span id="pendingLeaveBadge" class="hidden px-1.5 py-0.5 text-[10px] font-bold font-mono bg-amber-400 text-slate-950 rounded-full">0</span>
       </button>
-      <button onclick="switchTab('monthly')" id="tab-monthly" class="tab-btn whitespace-nowrap px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800/50 flex items-center gap-2 transition-all duration-200">
-        <i class="fa-solid fa-chart-column"></i> របាយការណ៍លម្អិតប្រចាំខែ
+      <button onclick="switchTab('monthly')" id="tab-monthly" class="tab-btn whitespace-nowrap px-4 py-2 rounded-xl text-xs sm:text-[13px] font-semibold text-slate-600 hover:text-slate-900 hover:bg-white flex items-center gap-2 transition-all duration-200">
+        <i class="fa-solid fa-chart-column"></i> របាយការណ៍ប្រចាំខែ
       </button>
-      <button onclick="switchTab('admin')" id="tab-admin" class="tab-btn whitespace-nowrap px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800/50 flex items-center gap-2 transition-all duration-200">
+      <button onclick="switchTab('qr')" id="tab-qr" class="tab-btn whitespace-nowrap px-4 py-2 rounded-xl text-xs sm:text-[13px] font-semibold text-slate-600 hover:text-slate-900 hover:bg-white flex items-center gap-2 transition-all duration-200">
+        <i class="fa-solid fa-qrcode"></i> កាត QR & បោះពុម្ព
+      </button>
+      <button onclick="switchTab('admin')" id="tab-admin" class="tab-btn whitespace-nowrap px-4 py-2 rounded-xl text-xs sm:text-[13px] font-semibold text-slate-600 hover:text-slate-900 hover:bg-white flex items-center gap-2 transition-all duration-200">
         <i class="fa-solid fa-sliders"></i> ការកំណត់ & គ្រប់គ្រងគ្រូ
       </button>
     </div>
@@ -184,78 +202,159 @@
     <!-- ================================================================ -->
     <section id="section-checkin" class="space-y-6">
       
-      <!-- Live Clock & Shift Legend Hero Card -->
-      <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-blue-950 text-white p-6 md:p-8 shadow-xl border border-indigo-900/50">
-        <div class="absolute -right-8 -bottom-8 opacity-5 text-9xl text-white pointer-events-none">
-          <i class="fa-solid fa-clock"></i>
-        </div>
-        
-        <div class="flex flex-col md:flex-row items-center justify-between gap-6 relative z-10">
-          <!-- Live Date & Clock -->
-          <div class="text-center md:text-left space-y-1">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-xs font-semibold text-indigo-200 backdrop-blur-md">
+      <!-- Top Bento Overview: Live Clock + Daily KPIs -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+
+        <!-- Live Clock & Shift Schedule Card (7 cols) -->
+        <div class="lg:col-span-7 relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-900 via-indigo-950 to-slate-900 text-white p-6 shadow-lg flex flex-col justify-between gap-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-xs font-semibold text-indigo-100">
               <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
               <span id="liveGreeting">សូមស្វាគមន៍</span>
             </div>
-            <p id="liveDate" class="text-slate-300 text-sm font-medium pt-1">...</p>
-            <div id="liveClock" class="text-5xl sm:text-6xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-white via-indigo-100 to-slate-200 font-mono tracking-tight my-1">
+            <div id="liveShiftIndicator" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/30 border border-indigo-400/30 text-xs font-semibold text-indigo-100">
+              <i class="fa-regular fa-hourglass-half"></i>
+              <span>ម៉ោងការងារ</span>
+            </div>
+          </div>
+
+          <div>
+            <p id="liveDate" class="text-indigo-200 text-sm font-medium">...</p>
+            <div id="liveClock" class="text-4xl sm:text-5xl font-extrabold text-white font-mono tracking-tight mt-1">
               00:00:00
             </div>
           </div>
 
-          <!-- Shift Timings Quick Reference Badges -->
-          <div class="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
-            <!-- Morning Shift Pill -->
-            <div class="bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl p-3.5 backdrop-blur-md transition flex items-center gap-3">
-              <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center text-lg flex-shrink-0">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="bg-white/10 rounded-2xl px-4 py-3 flex items-center gap-3 border border-white/10">
+              <div class="w-9 h-9 rounded-xl bg-amber-400/20 text-amber-300 flex items-center justify-center text-base flex-shrink-0">
                 <i class="fa-solid fa-sun"></i>
               </div>
-              <div class="text-xs">
-                <p class="font-bold text-white flex items-center gap-1.5">
-                  <span>វេនពេលព្រឹក</span>
-                  <span class="text-[10px] bg-amber-500/30 text-amber-300 px-1.5 py-0.2 rounded font-mono">Morning</span>
-                </p>
-                <p class="text-slate-300 text-[11px] mt-0.5">
-                  ចូល <b class="text-white font-mono" id="dispMorningIn">07:00</b> 
-                  (យឺត <b class="text-amber-300 font-mono" id="dispMorningLate">07:15</b>) | 
-                  ចេញ <b class="text-white font-mono" id="dispMorningOut">11:30</b>
-                </p>
+              <div class="text-xs leading-relaxed">
+                <p class="font-bold text-white">វេនព្រឹក</p>
+                <p class="text-indigo-100/90">ចូល <b class="font-mono text-white" id="dispMorningIn">07:00</b> (យឺត <b class="font-mono text-amber-300" id="dispMorningLate">07:15</b>) • ចេញ <b class="font-mono text-white" id="dispMorningOut">11:30</b></p>
               </div>
             </div>
-
-            <!-- Afternoon Shift Pill -->
-            <div class="bg-white/5 hover:bg-white/10 border border-white/10 rounded-2xl p-3.5 backdrop-blur-md transition flex items-center gap-3">
-              <div class="w-10 h-10 rounded-xl bg-blue-500/20 text-blue-300 flex items-center justify-center text-lg flex-shrink-0">
+            <div class="bg-white/10 rounded-2xl px-4 py-3 flex items-center gap-3 border border-white/10">
+              <div class="w-9 h-9 rounded-xl bg-sky-400/20 text-sky-300 flex items-center justify-center text-base flex-shrink-0">
                 <i class="fa-solid fa-cloud-sun"></i>
               </div>
-              <div class="text-xs">
-                <p class="font-bold text-white flex items-center gap-1.5">
-                  <span>វេនពេលរសៀល</span>
-                  <span class="text-[10px] bg-blue-500/30 text-blue-300 px-1.5 py-0.2 rounded font-mono">Afternoon</span>
-                </p>
-                <p class="text-slate-300 text-[11px] mt-0.5">
-                  ចូល <b class="text-white font-mono" id="dispAfternoonIn">13:00</b> 
-                  (យឺត <b class="text-amber-300 font-mono" id="dispAfternoonLate">13:15</b>) | 
-                  ចេញ <b class="text-white font-mono" id="dispAfternoonOut">17:00</b>
-                </p>
+              <div class="text-xs leading-relaxed">
+                <p class="font-bold text-white">វេនរសៀល</p>
+                <p class="text-indigo-100/90">ចូល <b class="font-mono text-white" id="dispAfternoonIn">13:00</b> (យឺត <b class="font-mono text-amber-300" id="dispAfternoonLate">13:15</b>) • ចេញ <b class="font-mono text-white" id="dispAfternoonOut">17:00</b></p>
               </div>
             </div>
           </div>
         </div>
+
+        <!-- Daily KPI Summary Grid (5 cols) -->
+        <div class="lg:col-span-5 grid grid-cols-2 gap-3">
+          <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-soft flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg flex-shrink-0">
+              <i class="fa-solid fa-user-check"></i>
+            </div>
+            <div>
+              <p class="text-xs font-semibold text-slate-500">មានវត្តមានថ្ងៃនេះ</p>
+              <p id="kpiPresentToday" class="text-2xl font-extrabold text-emerald-700 font-mono leading-tight">0</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-soft flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg flex-shrink-0">
+              <i class="fa-solid fa-clock"></i>
+            </div>
+            <div>
+              <p class="text-xs font-semibold text-slate-500">មកយឺតថ្ងៃនេះ</p>
+              <p id="kpiLateToday" class="text-2xl font-extrabold text-amber-700 font-mono leading-tight">0</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-soft flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-lg flex-shrink-0">
+              <i class="fa-regular fa-calendar-check"></i>
+            </div>
+            <div>
+              <p class="text-xs font-semibold text-slate-500">សុំច្បាប់ថ្ងៃនេះ</p>
+              <p id="kpiLeaveToday" class="text-2xl font-extrabold text-blue-700 font-mono leading-tight">0</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-soft flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-lg flex-shrink-0">
+              <i class="fa-solid fa-user-clock"></i>
+            </div>
+            <div>
+              <p class="text-xs font-semibold text-slate-500">មិនទាន់កត់ត្រា</p>
+              <p id="kpiRemainingToday" class="text-2xl font-extrabold text-rose-700 font-mono leading-tight">0</p>
+            </div>
+          </div>
+
+          <div class="col-span-2 bg-white rounded-2xl px-4 py-3.5 border border-slate-200/80 shadow-soft flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-base">
+                <i class="fa-solid fa-users"></i>
+              </div>
+              <span class="text-xs sm:text-sm font-bold text-slate-700">បុគ្គលិកសកម្មសរុបក្នុងសាលា</span>
+            </div>
+            <span id="kpiActiveStaff" class="text-xl font-extrabold text-indigo-700 font-mono bg-indigo-50 px-3 py-0.5 rounded-xl">0</span>
+          </div>
+        </div>
+
       </div>
 
       <!-- Action Box Card -->
       <div class="bg-white rounded-3xl shadow-soft border border-slate-200/80 p-6 md:p-8 space-y-6">
+
+        <!-- QR Scan Banner (shown when arriving via QR scan or Kiosk) -->
+        <div id="qrScanBanner" class="hidden bg-indigo-50 border border-indigo-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-scaleIn">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-lg flex-shrink-0">
+              <i class="fa-solid fa-qrcode"></i>
+            </div>
+            <div>
+              <p id="qrScanBannerTitle" class="text-sm font-bold text-indigo-950">បានស្កេន QR Code ជោគជ័យ!</p>
+              <p id="qrScanBannerSub" class="text-xs text-indigo-700">សូមពិនិត្យឈ្មោះរបស់អ្នក និងចុចប៊ូតុងកត់ត្រាវត្តមានខាងក្រោម។</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="openQrScanner()" class="text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded-xl transition">
+              <i class="fa-solid fa-camera mr-1"></i> ស្កេនម្តងទៀត
+            </button>
+            <button onclick="clearQrBanner()" class="text-xs font-bold bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 px-3 py-2 rounded-xl transition">
+              ប្តូរឈ្មោះ
+            </button>
+          </div>
+        </div>
         
         <!-- Section Header with step indicator -->
-        <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-slate-100">
           <div>
             <span class="text-xs font-bold text-indigo-600 uppercase tracking-wider">ជំហានទី ១</span>
             <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
-              <i class="fa-solid fa-id-card-clip text-indigo-600"></i> ជ្រើសរើសឈ្មោះលោកគ្រូ-អ្នកគ្រូ ឬបុគ្គលិក
+              <i class="fa-solid fa-id-card-clip text-indigo-600"></i> ជ្រើសរើសឈ្មោះ ឬស្កេន QR កត់ត្រាវត្តមាន
             </h2>
           </div>
-          <span class="text-xs text-slate-400 hidden sm:inline-block">សូមជ្រើសរើសឈ្មោះមុននឹងចុច Check In/Out</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="openQrScanner()" class="btn-action bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-md shadow-indigo-600/20 flex items-center gap-2">
+              <i class="fa-solid fa-qrcode text-sm"></i>
+              <span>ស្កេន QR ចុះវត្តមាន</span>
+            </button>
+            <!-- Quick Search Staff Input -->
+            <div class="relative flex-1 sm:w-56">
+              <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 pointer-events-none text-xs">
+                <i class="fa-solid fa-magnifying-glass"></i>
+              </span>
+              <input type="text" id="staffQuickSearch" oninput="populateStaffDropdowns()" onkeydown="if(event.key==='Enter'){event.preventDefault();handleQuickSearchEnter();}" placeholder="ស្វែងរកឈ្មោះ ឬកូដ..." class="w-full bg-slate-50 hover:bg-slate-100 focus:bg-white border border-slate-200 focus:border-indigo-500 rounded-xl pl-8 pr-3 py-2 text-xs text-slate-700 focus:outline-none transition">
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Tap Staff Chips (visible when searching or in Kiosk mode) -->
+        <div id="quickStaffChipsContainer" class="hidden space-y-2">
+          <p class="text-[11px] font-bold text-slate-500 flex items-center gap-1.5">
+            <i class="fa-solid fa-hand-pointer text-indigo-500"></i> ចុចជ្រើសរើសឈ្មោះរហ័ស៖
+          </p>
+          <div id="quickStaffChips" class="flex flex-wrap gap-2"></div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -292,17 +391,24 @@
                 <i class="fa-solid fa-user"></i>
               </div>
               <div>
-                <div class="flex items-center gap-2">
-                  <h3 class="text-base font-bold text-slate-900" id="cardStaffName">សុខ ចិន្តា</h3>
-                  <span id="cardStaffStatusBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow-xs"></span>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="text-base font-bold text-slate-900" id="cardStaffName">-</h3>
+                  <span id="cardStaffStatusBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full"></span>
+                  <span id="cardStaffLeaveBadge" class="hidden text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-300"></span>
                 </div>
-                <p class="text-xs text-slate-500 mt-0.5" id="cardStaffRole">នាយកសាលា | ពេញម៉ោង</p>
+                <p class="text-xs text-slate-500 mt-0.5" id="cardStaffRole">-</p>
                 <p class="text-xs text-indigo-700 font-semibold mt-0.5 flex items-center gap-1.5" id="cardStaffSubject">
                   <i class="fa-solid fa-book-bookmark text-xs"></i> <span>មុខវិជ្ជា/សៀវភៅ៖ -</span>
                 </p>
               </div>
             </div>
-            <div id="cardLateSummaryBadge" class="text-xs self-start sm:self-center"></div>
+            <div class="flex flex-wrap items-center gap-2 self-start sm:self-center">
+              <div id="cardLateSummaryBadge" class="text-xs"></div>
+              <button onclick="handleStaffCardEditClick()" class="btn-action text-xs font-bold bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-sm">
+                <i class="fa-solid fa-pen-to-square"></i>
+                <span>ចុចច្រឡំ? កែម៉ោង (Admin)</span>
+              </button>
+            </div>
           </div>
 
           <!-- Alert if Inactive or Suspended -->
@@ -315,19 +421,19 @@
           <div>
             <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">ស្ថានភាពកត់ត្រាថ្ងៃនេះ</p>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-              <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
+              <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm">
                 <span class="text-slate-400 font-medium block text-[11px]">🌅 ចូលព្រឹក</span>
                 <span id="statMorningIn" class="text-sm font-bold text-slate-700 font-mono mt-0.5 block">មិនទាន់ចូល</span>
               </div>
-              <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
+              <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm">
                 <span class="text-slate-400 font-medium block text-[11px]">🥪 ចេញថ្ងៃត្រង់</span>
                 <span id="statMorningOut" class="text-sm font-bold text-slate-700 font-mono mt-0.5 block">មិនទាន់ចេញ</span>
               </div>
-              <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
+              <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm">
                 <span class="text-slate-400 font-medium block text-[11px]">☀️ ចូលរសៀល</span>
                 <span id="statAfternoonIn" class="text-sm font-bold text-slate-700 font-mono mt-0.5 block">មិនទាន់ចូល</span>
               </div>
-              <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
+              <div class="bg-white p-3 rounded-xl border border-slate-200 shadow-sm">
                 <span class="text-slate-400 font-medium block text-[11px]">🏠 ចេញល្ងាច</span>
                 <span id="statAfternoonOut" class="text-sm font-bold text-slate-700 font-mono mt-0.5 block">មិនទាន់ចេញ</span>
               </div>
@@ -343,7 +449,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-1">
             
             <!-- 1. Morning In Button -->
-            <button id="btnMorningIn" onclick="handleAttendanceAction('morningIn')" class="btn-action bg-gradient-to-br from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white rounded-2xl p-5 shadow-lg shadow-emerald-700/20 disabled:opacity-40 disabled:pointer-events-none text-left group border border-emerald-500/20">
+            <button id="btnMorningIn" disabled onclick="handleAttendanceAction('morningIn')" class="btn-action bg-gradient-to-br from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white rounded-2xl p-5 shadow-lg shadow-emerald-700/20 disabled:opacity-40 disabled:pointer-events-none text-left group border border-emerald-500/20">
               <div class="flex items-center justify-between mb-2">
                 <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/40 text-emerald-100 border border-emerald-400/30">ពេលព្រឹក</span>
                 <div class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center text-sm group-hover:scale-110 transition-transform">
@@ -355,7 +461,7 @@
             </button>
 
             <!-- 2. Morning Out Button -->
-            <button id="btnMorningOut" onclick="handleAttendanceAction('morningOut')" class="btn-action bg-gradient-to-br from-teal-600 to-cyan-700 hover:from-teal-500 hover:to-cyan-600 text-white rounded-2xl p-5 shadow-lg shadow-teal-700/20 disabled:opacity-40 disabled:pointer-events-none text-left group border border-teal-500/20">
+            <button id="btnMorningOut" disabled onclick="handleAttendanceAction('morningOut')" class="btn-action bg-gradient-to-br from-teal-600 to-cyan-700 hover:from-teal-500 hover:to-cyan-600 text-white rounded-2xl p-5 shadow-lg shadow-teal-700/20 disabled:opacity-40 disabled:pointer-events-none text-left group border border-teal-500/20">
               <div class="flex items-center justify-between mb-2">
                 <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-teal-500/40 text-teal-100 border border-teal-400/30">ថ្ងៃត្រង់</span>
                 <div class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center text-sm group-hover:scale-110 transition-transform">
@@ -367,7 +473,7 @@
             </button>
 
             <!-- 3. Afternoon In Button -->
-            <button id="btnAfternoonIn" onclick="handleAttendanceAction('afternoonIn')" class="btn-action bg-gradient-to-br from-indigo-600 to-blue-700 hover:from-indigo-500 hover:to-blue-600 text-white rounded-2xl p-5 shadow-lg shadow-indigo-700/20 disabled:opacity-40 disabled:pointer-events-none text-left group border border-indigo-500/20">
+            <button id="btnAfternoonIn" disabled onclick="handleAttendanceAction('afternoonIn')" class="btn-action bg-gradient-to-br from-indigo-600 to-blue-700 hover:from-indigo-500 hover:to-blue-600 text-white rounded-2xl p-5 shadow-lg shadow-indigo-700/20 disabled:opacity-40 disabled:pointer-events-none text-left group border border-indigo-500/20">
               <div class="flex items-center justify-between mb-2">
                 <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/40 text-indigo-100 border border-indigo-400/30">ពេលរសៀល</span>
                 <div class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center text-sm group-hover:scale-110 transition-transform">
@@ -379,7 +485,7 @@
             </button>
 
             <!-- 4. Afternoon Out Button -->
-            <button id="btnAfternoonOut" onclick="handleAttendanceAction('afternoonOut')" class="btn-action bg-gradient-to-br from-blue-600 to-slate-800 hover:from-blue-500 hover:to-slate-700 text-white rounded-2xl p-5 shadow-lg shadow-blue-700/20 disabled:opacity-40 disabled:pointer-events-none text-left group border border-blue-500/20">
+            <button id="btnAfternoonOut" disabled onclick="handleAttendanceAction('afternoonOut')" class="btn-action bg-gradient-to-br from-blue-600 to-slate-800 hover:from-blue-500 hover:to-slate-700 text-white rounded-2xl p-5 shadow-lg shadow-blue-700/20 disabled:opacity-40 disabled:pointer-events-none text-left group border border-blue-500/20">
               <div class="flex items-center justify-between mb-2">
                 <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-500/40 text-blue-100 border border-blue-400/30">ពេលល្ងាច</span>
                 <div class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center text-sm group-hover:scale-110 transition-transform">
@@ -402,12 +508,19 @@
             <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
               <i class="fa-solid fa-list-check text-emerald-600"></i> បញ្ជីវត្តមានបុគ្គលិកប្រចាំថ្ងៃនេះ
             </h3>
-            <p class="text-xs text-slate-500">តាមដានម៉ោងមកដល់ និងម៉ោងចេញរបស់លោកគ្រូ-អ្នកគ្រូភ្លាមៗ</p>
+            <p class="text-xs text-slate-500">តាមដានម៉ោងមកដល់ ម៉ោងចេញ និងកែសម្រួលកំណត់ត្រាភ្លាមៗ</p>
           </div>
-          <span id="todayCountBadge" class="self-start sm:self-center text-xs font-bold px-3 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full flex items-center gap-1.5">
-            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span>បានមក 0 នាក់</span>
-          </span>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="requestAdminAction(() => openManualAttendanceModal())" class="btn-action bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold px-3 py-1.5 rounded-xl flex items-center gap-1.5">
+              <i class="fa-solid fa-user-pen"></i>
+              <span>កែ/បន្ថែមវត្តមាន (Admin)</span>
+            </button>
+            <input type="text" id="todaySearchInput" oninput="renderTodayAttendance()" placeholder="ស្វែងរកក្នុងបញ្ជីថ្ងៃនេះ..." class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-700 focus:outline-none focus:border-indigo-500">
+            <span id="todayCountBadge" class="text-xs font-bold px-3 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span id="todayCountText">បានមក 0 នាក់</span>
+            </span>
+          </div>
         </div>
 
         <div class="overflow-x-auto rounded-2xl border border-slate-200">
@@ -422,6 +535,7 @@
                 <th class="py-3.5 px-3 text-center">ចេញល្ងាច</th>
                 <th class="py-3.5 px-3 text-center">សរុបយឺតថ្ងៃនេះ</th>
                 <th class="py-3.5 px-4">កំណត់ចំណាំ</th>
+                <th class="py-3.5 px-3 text-center">សកម្មភាព</th>
               </tr>
             </thead>
             <tbody id="todayAttendanceTable" class="divide-y divide-slate-100 text-xs"></tbody>
@@ -434,98 +548,122 @@
     <!-- ================================================================ -->
     <!-- TAB 2: LEAVE REQUEST (សុំច្បាប់)                                -->
     <!-- ================================================================ -->
-    <section id="section-leave" class="hidden space-y-6">
-      
-      <!-- Leave Form Card -->
-      <div class="bg-white rounded-3xl shadow-soft border border-slate-200/80 p-6 md:p-8 space-y-6">
-        <div>
-          <span class="text-xs font-bold text-indigo-600 uppercase tracking-wider">ទម្រង់បែបបទផ្លូវការ</span>
-          <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
-            <i class="fa-solid fa-file-pen text-indigo-600"></i> បែបបទសុំច្បាប់ឈប់សម្រាក (Leave Request Form)
-          </h2>
-          <p class="text-xs text-slate-500 mt-0.5">សូមបំពេញព័ត៌មានឱ្យបានច្បាស់លាស់ដើម្បីឱ្យនាយកសាលាពិនិត្យ និងអនុម័ត។</p>
-        </div>
+    <section id="section-leave" class="hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-        <form id="leaveForm" onsubmit="handleLeaveSubmit(event)" class="space-y-5">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Leave Form Card (5 cols) -->
+        <div class="lg:col-span-5 bg-white rounded-3xl shadow-soft border border-slate-200/80 p-6 space-y-5 lg:sticky lg:top-32">
+          <div>
+            <span class="text-[11px] font-bold text-indigo-600 uppercase tracking-wider">ទម្រង់បែបបទផ្លូវការ</span>
+            <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2 mt-0.5">
+              <i class="fa-solid fa-file-pen text-indigo-600"></i> ស្នើសុំច្បាប់ឈប់សម្រាក
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">បំពេញព័ត៌មានឱ្យបានច្បាស់លាស់ដើម្បីស្នើសុំការអនុម័ត។</p>
+          </div>
+
+          <form id="leaveForm" onsubmit="handleLeaveSubmit(event)" class="space-y-4">
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1.5">ឈ្មោះបុគ្គលិក <span class="text-rose-500">*</span></label>
-              <select id="leaveStaffSelect" required class="w-full bg-slate-50 hover:bg-slate-100/80 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-2xl px-4 py-3 text-sm font-semibold text-slate-800 focus:ring-4 focus:ring-indigo-500/10 focus:outline-none transition shadow-sm">
+              <select id="leaveStaffSelect" required class="w-full bg-slate-50 hover:bg-slate-100/80 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-800 focus:ring-4 focus:ring-indigo-500/10 focus:outline-none transition">
                 <option value="">-- សូមជ្រើសរើសឈ្មោះរបស់អ្នក --</option>
               </select>
             </div>
+
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1.5">ប្រភេទនៃការសុំច្បាប់ <span class="text-rose-500">*</span></label>
-              <select id="leaveType" required class="w-full bg-slate-50 hover:bg-slate-100/80 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-2xl px-4 py-3 text-sm font-semibold text-slate-800 focus:ring-4 focus:ring-indigo-500/10 focus:outline-none transition shadow-sm">
+              <select id="leaveType" required class="w-full bg-slate-50 hover:bg-slate-100/80 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-800 focus:ring-4 focus:ring-indigo-500/10 focus:outline-none transition">
                 <option value="ឈឺ">ឈឺ (Sick Leave)</option>
                 <option value="ធុរៈផ្ទាល់ខ្លួន">ធុរៈផ្ទាល់ខ្លួន (Personal Leave)</option>
                 <option value="សម្រាកប្រចាំឆ្នាំ">សម្រាកប្រចាំឆ្នាំ (Annual Leave)</option>
+                <option value="បេសកកម្ម">បេសកកម្ម / ប្រជុំក្រៅ (Official Mission)</option>
+                <option value="សម្រាកមាតុភាព/ពិសេស">សម្រាកមាតុភាព / ពិសេស (Special Leave)</option>
               </select>
             </div>
-          </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1.5">ចាប់ពីថ្ងៃទី <span class="text-rose-500">*</span></label>
-              <input type="date" id="leaveStartDate" required class="w-full bg-slate-50 hover:bg-slate-100/80 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-2xl px-4 py-3 text-sm font-semibold text-slate-800 focus:ring-4 focus:ring-indigo-500/10 focus:outline-none transition shadow-sm">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">ចាប់ពីថ្ងៃទី <span class="text-rose-500">*</span></label>
+                <input type="date" id="leaveStartDate" oninput="updateLeaveDaysPreview()" required class="w-full bg-slate-50 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-3 py-2.5 text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none transition">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">រហូតដល់ថ្ងៃទី <span class="text-rose-500">*</span></label>
+                <input type="date" id="leaveEndDate" oninput="updateLeaveDaysPreview()" required class="w-full bg-slate-50 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-3 py-2.5 text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none transition">
+              </div>
             </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1.5">រហូតដល់ថ្ងៃទី <span class="text-rose-500">*</span></label>
-              <input type="date" id="leaveEndDate" required class="w-full bg-slate-50 hover:bg-slate-100/80 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-2xl px-4 py-3 text-sm font-semibold text-slate-800 focus:ring-4 focus:ring-indigo-500/10 focus:outline-none transition shadow-sm">
+
+            <div class="bg-indigo-50/70 border border-indigo-200 rounded-xl px-4 py-2.5 text-xs flex items-center justify-between">
+              <span class="font-bold text-indigo-900">រយៈពេលសុំច្បាប់សរុប៖</span>
+              <span id="leaveDaysPreview" class="font-extrabold text-indigo-700 font-mono text-sm">0 ថ្ងៃ</span>
             </div>
-          </div>
 
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1.5">មូលហេតុនៃការសុំច្បាប់ <span class="text-rose-500">*</span></label>
-            <textarea id="leaveReason" rows="3" required placeholder="សូមបញ្ជាក់មូលហេតុឱ្យបានលម្អិត..." class="w-full bg-slate-50 hover:bg-slate-100/80 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-2xl px-4 py-3 text-sm text-slate-800 focus:ring-4 focus:ring-indigo-500/10 focus:outline-none transition shadow-sm"></textarea>
-          </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">មូលហេតុនៃការសុំច្បាប់ <span class="text-rose-500">*</span></label>
+              <textarea id="leaveReason" rows="3" required placeholder="សូមបញ្ជាក់មូលហេតុឱ្យបានលម្អិត..." class="w-full bg-slate-50 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-sm text-slate-800 focus:ring-4 focus:ring-indigo-500/10 focus:outline-none transition"></textarea>
+            </div>
 
-          <button type="submit" class="btn-action bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 px-8 rounded-2xl shadow-lg shadow-indigo-600/25 flex items-center justify-center gap-2">
-            <i class="fa-solid fa-paper-plane"></i>
-            <span>ដាក់សំណើសុំច្បាប់</span>
-          </button>
-        </form>
-      </div>
-
-      <!-- Leaves History / Approvals -->
-      <div class="bg-white rounded-3xl shadow-soft border border-slate-200/80 p-6 md:p-8 space-y-4">
-        <div>
-          <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
-            <i class="fa-solid fa-clock-rotate-left text-amber-600"></i> បញ្ជីសំណើសុំច្បាប់ទាំងអស់
-          </h3>
-          <p class="text-xs text-slate-500">ពិនិត្យ និងអនុម័តសំណើសុំច្បាប់របស់បុគ្គលិក</p>
+            <button type="submit" class="btn-action w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-xl shadow-md shadow-indigo-600/20 flex items-center justify-center gap-2 text-sm">
+              <i class="fa-solid fa-paper-plane"></i>
+              <span>ដាក់សំណើសុំច្បាប់</span>
+            </button>
+          </form>
         </div>
 
-        <div class="overflow-x-auto rounded-2xl border border-slate-200">
-          <table class="w-full text-left text-sm text-slate-600">
-            <thead class="bg-slate-50 text-slate-700 text-xs uppercase font-bold border-b border-slate-200">
-              <tr>
-                <th class="py-3.5 px-4">ឈ្មោះ</th>
-                <th class="py-3.5 px-4">ប្រភេទ</th>
-                <th class="py-3.5 px-4">កាលបរិច្ឆេទ</th>
-                <th class="py-3.5 px-4">មូលហេតុ</th>
-                <th class="py-3.5 px-3 text-center">ស្ថានភាព</th>
-                <th class="py-3.5 px-4 text-center">សកម្មភាព</th>
-              </tr>
-            </thead>
-            <tbody id="leavesTable" class="divide-y divide-slate-100 text-xs"></tbody>
-          </table>
-        </div>
-      </div>
+        <!-- Leaves History / Approvals (7 cols) -->
+        <div class="lg:col-span-7 bg-white rounded-3xl shadow-soft border border-slate-200/80 p-6 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                <i class="fa-solid fa-clock-rotate-left text-amber-600"></i> បញ្ជីសំណើសុំច្បាប់
+              </h3>
+              <p class="text-xs text-slate-500">ពិនិត្យ និងអនុម័តសំណើសុំច្បាប់របស់បុគ្គលិក</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button onclick="setLeaveFilter('All')" id="leaveFilter-All" class="leave-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 text-white transition">ទាំងអស់</button>
+              <button onclick="setLeaveFilter('Pending')" id="leaveFilter-Pending" class="leave-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">រង់ចាំ</button>
+              <button onclick="setLeaveFilter('Approved')" id="leaveFilter-Approved" class="leave-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">អនុម័ត</button>
+              <button onclick="setLeaveFilter('Rejected')" id="leaveFilter-Rejected" class="leave-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">បដិសេធ</button>
+            </div>
+          </div>
 
+          <div class="overflow-x-auto rounded-2xl border border-slate-200">
+            <table class="w-full text-left text-sm text-slate-600">
+              <thead class="bg-slate-50 text-slate-700 text-xs uppercase font-bold border-b border-slate-200">
+                <tr>
+                  <th class="py-3.5 px-4">ឈ្មោះ</th>
+                  <th class="py-3.5 px-3">ប្រភេទ</th>
+                  <th class="py-3.5 px-3">កាលបរិច្ឆេទ</th>
+                  <th class="py-3.5 px-2 text-center">ថ្ងៃ</th>
+                  <th class="py-3.5 px-3">មូលហេតុ</th>
+                  <th class="py-3.5 px-3 text-center">ស្ថានភាព</th>
+                  <th class="py-3.5 px-3 text-center">សកម្មភាព</th>
+                </tr>
+              </thead>
+              <tbody id="leavesTable" class="divide-y divide-slate-100 text-[13px]"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
     </section>
 
     <!-- ================================================================ -->
     <!-- TAB 3: MONTHLY DETAILED REPORT (របាយការណ៍លម្អិតប្រចាំខែ)          -->
     <!-- ================================================================ -->
-    <section id="section-monthly" class="space-y-6">
+    <section id="section-monthly" class="hidden space-y-6">
       
       <!-- Toolbar Card with Filter and Action Buttons -->
       <div class="bg-white rounded-3xl shadow-soft border border-slate-200/80 p-5 flex flex-wrap items-center justify-between gap-4 no-print">
         
-        <div class="flex items-center gap-3">
-          <label class="text-xs font-bold text-slate-700 uppercase tracking-wider">ជ្រើសរើសខែ៖</label>
-          <input type="month" id="monthlyReportPicker" onchange="renderMonthlyReport()" class="bg-slate-50 hover:bg-slate-100 border border-slate-300 focus:border-indigo-500 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-800 focus:ring-4 focus:ring-indigo-500/10 focus:outline-none transition shadow-xs">
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex items-center gap-2">
+            <label class="text-xs font-bold text-slate-700 uppercase tracking-wider">ជ្រើសរើសខែ៖</label>
+            <input type="month" id="monthlyReportPicker" onchange="renderMonthlyReport()" class="bg-slate-50 hover:bg-slate-100 border border-slate-300 focus:border-indigo-500 rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-800 focus:ring-4 focus:ring-indigo-500/10 focus:outline-none transition">
+          </div>
+          <select id="monthlyStatusFilter" onchange="renderMonthlyReport()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-indigo-500">
+            <option value="All">បុគ្គលិកទាំងអស់</option>
+            <option value="សកម្ម">តែបុគ្គលិកសកម្ម</option>
+          </select>
+          <input type="text" id="monthlySearchInput" oninput="renderMonthlyReport()" placeholder="ស្វែងរកឈ្មោះ..." class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-700 focus:outline-none focus:border-indigo-500 w-40">
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
@@ -550,6 +688,26 @@
 
       </div>
 
+      <!-- Monthly KPI Overview Strip -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 no-print">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-soft">
+          <p class="text-[11px] font-bold text-slate-400">ថ្ងៃបើកសាលាក្នុងខែនេះ</p>
+          <p id="mKpiWorkingDays" class="text-xl font-extrabold text-slate-900 font-mono mt-1">0 ថ្ងៃ</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-soft">
+          <p class="text-[11px] font-bold text-slate-400">អត្រាវត្តមានមធ្យម</p>
+          <p id="mKpiAttendanceRate" class="text-xl font-extrabold text-emerald-600 font-mono mt-1">0%</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-soft">
+          <p class="text-[11px] font-bold text-slate-400">ចំនួនដងមកយឺតសរុប</p>
+          <p id="mKpiTotalLate" class="text-xl font-extrabold text-amber-600 font-mono mt-1">0 ដង</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-soft">
+          <p class="text-[11px] font-bold text-slate-400">អវត្តមានគ្មានច្បាប់សរុប</p>
+          <p id="mKpiTotalAbsent" class="text-xl font-extrabold text-rose-600 font-mono mt-1">0 ថ្ងៃ</p>
+        </div>
+      </div>
+
       <!-- Printable Monthly Report Container -->
       <div id="printableMonthlyReport" class="bg-white rounded-3xl shadow-soft border border-slate-200/80 p-6 md:p-8 space-y-6">
         
@@ -571,7 +729,7 @@
             <h3 id="viewReportTitle" class="text-lg md:text-xl font-bold text-blue-900">
               របាយការណ៍វត្តមាន ការមកយឺត និងអវត្តមានរបស់លោកគ្រូ-អ្នកគ្រូ
             </h3>
-            <p id="monthlyReportTitle" class="text-sm text-slate-700 font-semibold mt-0.5">សម្រាប់ ខែវិច្ឆិកា ឆ្នាំ២០២៦</p>
+            <p id="monthlyReportTitle" class="text-sm text-slate-700 font-semibold mt-0.5">សម្រាប់ ខែ...</p>
             <p id="viewHeaderNote" class="text-xs text-slate-500 italic mt-0.5">សម្រាប់បូកសរុបប្រចាំខែ និងគណនាប្រាក់បៀវត្សរ៍/ប្រាក់ឧបត្ថម្ភ</p>
           </div>
         </div>
@@ -600,17 +758,20 @@
         <!-- Customizable Report Footer & Signatures -->
         <div class="pt-6 border-t border-slate-200">
           <div class="flex justify-between items-start text-sm">
+            <!-- Left Side: បានឃើញ និងឯកភាព -> នាយក/នាយិកា -->
             <div class="text-center w-5/12">
-              <p id="viewPreparerTitle" class="font-bold text-slate-800">អ្នករៀបចំរបាយការណ៍</p>
-              <div class="h-20 flex items-center justify-center text-slate-300 italic text-xs">(ហត្ថលេខា)</div>
-              <p id="viewPreparerName" class="font-bold text-slate-900 border-t border-dotted border-slate-400 pt-1">គង់ សុភាព (រដ្ឋបាល)</p>
-            </div>
-
-            <div class="text-center w-5/12">
-              <p id="viewLocationDateText" class="text-xs text-slate-600 mb-1">រាជធានីភ្នំពេញ, ថ្ងៃទី ៣០ ខែវិច្ឆិកា ឆ្នាំ២០២៦</p>
-              <p id="viewApproverTitle" class="font-bold text-slate-800">បានឃើញ និងឯកភាព / នាយកសាលា</p>
+              <p id="viewApproverNote" class="font-bold text-slate-800">បានឃើញ និងឯកភាព</p>
+              <p id="viewApproverTitle" class="font-bold text-slate-800 mt-0.5">នាយក/នាយិកា</p>
               <div class="h-16 flex items-center justify-center text-slate-300 italic text-xs">(ហត្ថលេខា និងត្រា)</div>
               <p id="viewApproverName" class="font-bold text-slate-900 border-t border-dotted border-slate-400 pt-1">សុខ ចិន្តា</p>
+            </div>
+
+            <!-- Right Side: កាលបរិច្ឆេទ -> អ្នកធ្វើតារាង -->
+            <div class="text-center w-5/12">
+              <p id="viewLocationDateText" class="text-xs text-slate-600 mb-0.5">រាជធានីភ្នំពេញ, ថ្ងៃទី ៣០ ខែធ្នូ ឆ្នាំ២០២៦</p>
+              <p id="viewPreparerTitle" class="font-bold text-slate-800">អ្នកធ្វើតារាង</p>
+              <div class="h-16 flex items-center justify-center text-slate-300 italic text-xs">(ហត្ថលេខា)</div>
+              <p id="viewPreparerName" class="font-bold text-slate-900 border-t border-dotted border-slate-400 pt-1">គង់ សុភាព (រដ្ឋបាល)</p>
             </div>
           </div>
         </div>
@@ -620,10 +781,134 @@
     </section>
 
     <!-- ================================================================ -->
-    <!-- TAB 4: SETTINGS & STAFF MANAGEMENT (ការកំណត់ & គ្រប់គ្រងគ្រូ)     -->
+    <!-- TAB 4: QR CODE CENTER & PRINT CARDS (កាត QR & បោះពុម្ព)          -->
     <!-- ================================================================ -->
-    <section id="section-admin" class="hidden space-y-6">
+    <section id="section-qr" class="hidden space-y-6">
 
+      <!-- QR Configuration Card -->
+      <div class="bg-white rounded-3xl shadow-soft border border-slate-200/80 p-6 md:p-8 space-y-4 no-print">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold mb-1">
+              <i class="fa-solid fa-qrcode"></i> មជ្ឈមណ្ឌលកូដ QR
+            </div>
+            <h2 class="text-lg font-bold text-slate-900">
+              បង្កើត & បោះពុម្ពកូដ QR សម្រាប់ស្កេនវត្តមានបុគ្គលិក
+            </h2>
+            <p class="text-xs text-slate-500">បុគ្គលិកអាចស្កេន QR រួមនៅមុខសាលា ឬស្កេនកាត QR ផ្ទាល់ខ្លួន ដើម្បីរកឈ្មោះ និងចុះវត្តមានដោយខ្លួនឯង។</p>
+          </div>
+          <button onclick="openQrScanner()" class="btn-action bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-md shadow-indigo-600/20 flex items-center gap-2 self-start">
+            <i class="fa-solid fa-camera"></i>
+            <span>សាកល្បងកាមេរ៉ាស្កេន QR</span>
+          </button>
+        </div>
+
+        <div id="qrFileProtocolNotice" class="hidden p-3.5 bg-amber-50 border border-amber-200 rounded-2xl text-xs text-amber-900 flex items-start gap-2.5">
+          <i class="fa-solid fa-circle-info text-amber-600 text-base mt-0.5 flex-shrink-0"></i>
+          <div>
+            <b>សម្គាល់៖</b> អ្នកកំពុងបើកឯកសារនេះពីម៉ាស៊ីនផ្ទាល់ (<code class="font-mono">file://</code>)។ កូដ QR នៅតែស្កេនបានភ្លាមៗតាមប៊ូតុង <b>"ស្កេន QR ចុះវត្តមាន"</b> ក្នុងកម្មវិធីនេះ។ ប្រសិនបើចង់ឱ្យទូរស័ព្ទស្កេនតាមកាមេរ៉ាទូរស័ព្ទបើក Link ផ្ទាល់ សូមបង្ហោះទៅ Web (ដូចជា Vercel) ឬបញ្ចូលតំណភ្ជាប់ Web ខាងក្រោម។
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+          <div class="md:col-span-2">
+            <label class="block text-xs font-bold text-slate-700 mb-1">តំណភ្ជាប់វេបសាយកម្មវិធី (Base URL សម្រាប់ទូរស័ព្ទស្កេន)</label>
+            <input type="text" id="cfgQrBaseUrl" oninput="renderQrCenter()" placeholder="https://your-school-app.vercel.app/" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs font-mono text-slate-800 focus:outline-none focus:border-indigo-500">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">ទម្រង់ទិន្នន័យក្នុង QR</label>
+            <select id="cfgQrPayloadMode" onchange="renderQrCenter()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-indigo-500">
+              <option value="url">តំណភ្ជាប់ពេញ (?staff=ID — សម្រាប់ទូរស័ព្ទ & កម្មវិធី)</option>
+              <option value="id">កូដ ID ខ្លី (ST001 — សម្រាប់កាមេរ៉ាក្នុងកម្មវិធី/USB)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Printable QR Area -->
+      <div id="printableQrArea" class="space-y-6">
+
+        <!-- 1. School Gate / Kiosk QR Poster -->
+        <div id="gateQrSection" class="bg-white rounded-3xl shadow-soft border border-slate-200/80 p-6 md:p-8">
+          <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+            <div class="space-y-3 text-center md:text-left max-w-lg">
+              <span class="inline-block text-[11px] font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                QR រួមសម្រាប់ដាក់មុខសាលា / ការិយាល័យ
+              </span>
+              <h3 class="text-xl font-bold text-slate-900" id="qrGateSchoolTitle">សាលារៀនយើង — ស្កេនចុះវត្តមាន</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                បុគ្គលិក និងលោកគ្រូ-អ្នកគ្រូទាំងអស់អាចស្កេន QR Code នេះដោយទូរស័ព្ទដៃ ដើម្បីចូលទៅស្វែងរកឈ្មោះរបស់ខ្លួន និងចុចកត់ត្រាវត្តមាន (ចូលព្រឹក / ចេញថ្ងៃត្រង់ / ចូលរសៀល / ចេញល្ងាច) បានភ្លាមៗ។
+              </p>
+              <p class="text-[11px] font-mono text-slate-400 break-all" id="qrGatePayloadText">-</p>
+              <div class="flex flex-wrap items-center justify-center md:justify-start gap-2 pt-1 no-print">
+                <button onclick="downloadQrCanvas('gateQrBox', 'School_Gate_QR.png')" class="btn-action bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-sm flex items-center gap-1.5">
+                  <i class="fa-solid fa-download"></i> ទាញយក PNG
+                </button>
+                <button onclick="printQrSection('gate')" class="btn-action bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-sm flex items-center gap-1.5">
+                  <i class="fa-solid fa-print"></i> បោះពុម្ពផ្ទាំង QR រួម
+                </button>
+              </div>
+            </div>
+
+            <div class="bg-gradient-to-br from-indigo-50 to-white p-5 rounded-3xl border-2 border-indigo-200 shadow-sm flex flex-col items-center qr-card-item">
+              <div id="gateQrBox" class="bg-white p-3 rounded-2xl shadow-xs border border-slate-100"></div>
+              <p class="text-xs font-bold text-indigo-900 mt-3">ស្កេនទីនេះដើម្បីចុះវត្តមាន</p>
+              <p class="text-[10px] text-slate-500">Scan to Find Name & Check In/Out</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Individual Staff QR Cards -->
+        <div id="staffQrCardsSection" class="bg-white rounded-3xl shadow-soft border border-slate-200/80 p-6 md:p-8 space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">
+            <div>
+              <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                <i class="fa-solid fa-id-badge text-indigo-600"></i> កាត QR ផ្ទាល់ខ្លួនរបស់បុគ្គលិកម្នាក់ៗ
+              </h3>
+              <p class="text-xs text-slate-500">ពេលបុគ្គលិកស្កេនកាតផ្ទាល់ខ្លួន ប្រព័ន្ធនឹងជ្រើសរើសឈ្មោះសាមីខ្លួនដោយស្វ័យប្រវត្តិ។</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="text" id="qrCardSearch" oninput="renderStaffQrCards()" placeholder="ស្វែងរកឈ្មោះ..." class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-700 focus:outline-none focus:border-indigo-500">
+              <select id="qrCardStatusFilter" onchange="renderStaffQrCards()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-indigo-500">
+                <option value="សកម្ម">តែបុគ្គលិកសកម្ម</option>
+                <option value="All">ទាំងអស់</option>
+              </select>
+              <button onclick="printQrSection('cards')" class="btn-action bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2 rounded-xl shadow-sm flex items-center gap-1.5">
+                <i class="fa-solid fa-print"></i> បោះពុម្ពកាតទាំងអស់
+              </button>
+            </div>
+          </div>
+
+          <div id="staffQrCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- TAB 5: SETTINGS & STAFF MANAGEMENT (ការកំណត់ & គ្រប់គ្រងគ្រូ)     -->
+    <!-- ================================================================ -->
+    <section id="section-admin" class="hidden space-y-5">
+
+      <!-- Clean Sub-Navigation Bar for Admin Settings -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-2 shadow-soft flex flex-wrap gap-1.5">
+        <button onclick="switchAdminSubTab('staff')" id="adminSubBtn-staff" class="admin-sub-btn px-4 py-2 rounded-xl text-xs sm:text-[13px] font-bold bg-indigo-600 text-white shadow-xs flex items-center gap-2 transition">
+          <i class="fa-solid fa-users"></i> គ្រប់គ្រងបុគ្គលិក
+        </button>
+        <button onclick="switchAdminSubTab('timing')" id="adminSubBtn-timing" class="admin-sub-btn px-4 py-2 rounded-xl text-xs sm:text-[13px] font-semibold text-slate-600 hover:bg-slate-100 flex items-center gap-2 transition">
+          <i class="fa-solid fa-business-time"></i> ម៉ោងចូល-ចេញ
+        </button>
+        <button onclick="switchAdminSubTab('report')" id="adminSubBtn-report" class="admin-sub-btn px-4 py-2 rounded-xl text-xs sm:text-[13px] font-semibold text-slate-600 hover:bg-slate-100 flex items-center gap-2 transition">
+          <i class="fa-solid fa-file-invoice"></i> ក្បាល & កន្ទុយរបាយការណ៍
+        </button>
+        <button onclick="switchAdminSubTab('system')" id="adminSubBtn-system" class="admin-sub-btn px-4 py-2 rounded-xl text-xs sm:text-[13px] font-semibold text-slate-600 hover:bg-slate-100 flex items-center gap-2 transition">
+          <i class="fa-solid fa-shield-halved"></i> Google Drive, PIN & បម្រុងទុក
+        </button>
+      </div>
+
+      <!-- SUB-TAB 1: Staff Management -->
+      <div id="adminPanel-staff" class="admin-sub-panel space-y-5">
       <!-- Section 1: Staff Management Table Card -->
       <div class="bg-white rounded-3xl shadow-soft border border-slate-200/80 p-6 md:p-8 space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-4">
@@ -636,10 +921,13 @@
             </h2>
             <p class="text-xs text-slate-500">គ្រប់គ្រងឈ្មោះ តួនាទី មុខវិជ្ជា/សៀវភៅបង្រៀន និងស្ថានភាព (សកម្ម, ឈប់, ព្យួរ)។</p>
           </div>
-          <button onclick="openStaffModal('create')" class="btn-action bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl shadow-md shadow-indigo-600/20 flex items-center gap-2">
-            <i class="fa-solid fa-user-plus"></i>
-            <span>បន្ថែមគ្រូថ្មី</span>
-          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="text" id="adminStaffSearch" oninput="renderStaffListTable()" placeholder="ស្វែងរកគ្រូ..." class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-700 focus:outline-none focus:border-indigo-500">
+            <button onclick="openStaffModal('create')" class="btn-action bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-xl shadow-md shadow-indigo-600/20 flex items-center gap-2">
+              <i class="fa-solid fa-user-plus"></i>
+              <span>បន្ថែមគ្រូថ្មី</span>
+            </button>
+          </div>
         </div>
 
         <div class="overflow-x-auto rounded-2xl border border-slate-200">
@@ -661,7 +949,10 @@
           </table>
         </div>
       </div>
+      </div>
 
+      <!-- SUB-TAB 2: Shift Timing -->
+      <div id="adminPanel-timing" class="admin-sub-panel hidden space-y-5">
       <!-- Section 2: Shift Timing Configuration Card -->
       <div class="bg-white rounded-3xl shadow-soft border border-slate-200/80 p-6 md:p-8 space-y-5">
         <div>
@@ -727,53 +1018,10 @@
           </button>
         </form>
       </div>
-
-      <!-- Section 3: Google Drive Integration Card -->
-      <div class="bg-white rounded-3xl shadow-soft border border-slate-200/80 p-6 md:p-8 space-y-5">
-        <div>
-          <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 text-xs font-bold mb-1">
-            <i class="fa-brands fa-google-drive"></i> ផ្នែក Cloud Sync
-          </div>
-          <h2 class="text-lg font-bold text-slate-900">
-            ការកំណត់គណនី Google Drive
-          </h2>
-          <p class="text-xs text-slate-500">កំណត់គណនី Google Drive ដែលត្រូវបង្ហាញនៅរបារខាងលើ និងអាសយដ្ឋានថតសម្រាប់រក្សាទុករបាយការណ៍។</p>
-        </div>
-
-        <form id="googleDriveForm" onsubmit="handleSaveGoogleDrive(event)" class="space-y-4">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">ឈ្មោះគណនី / អ៊ីមែល Google Drive <span class="text-rose-500">*</span></label>
-              <div class="relative">
-                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
-                  <i class="fa-solid fa-envelope"></i>
-                </span>
-                <input type="email" id="cfgDriveAccount" required placeholder="school.admin@gmail.com" class="w-full bg-slate-50 border border-slate-300 rounded-xl pl-9 pr-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-indigo-500">
-              </div>
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Link ថតឯកសារ Google Drive (សម្រាប់បើកផ្ទាល់)</label>
-              <div class="relative">
-                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
-                  <i class="fa-solid fa-folder-open"></i>
-                </span>
-                <input type="url" id="cfgDriveFolderUrl" placeholder="https://drive.google.com/drive/folders/..." class="w-full bg-slate-50 border border-slate-300 rounded-xl pl-9 pr-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-indigo-500">
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Google Apps Script Webhook URL (ស្រេចចិត្ត - សម្រាប់ Save ស្វ័យប្រវត្តិទៅ Drive)</label>
-            <input type="url" id="cfgDriveScriptUrl" placeholder="https://script.google.com/macros/s/.../exec" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-700 font-mono focus:outline-none focus:border-indigo-500">
-          </div>
-
-          <button type="submit" class="btn-action bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-bold py-2.5 px-6 rounded-xl shadow-md shadow-amber-600/20 flex items-center gap-2">
-            <i class="fa-solid fa-floppy-disk"></i>
-            <span>រក្សាទុកការកំណត់ Google Drive</span>
-          </button>
-        </form>
       </div>
 
+      <!-- SUB-TAB 3: Report Header & Footer -->
+      <div id="adminPanel-report" class="admin-sub-panel hidden space-y-5">
       <!-- Section 4: Report Header & Footer Hand Customization Card -->
       <div class="bg-white rounded-3xl shadow-soft border border-slate-200/80 p-6 md:p-8 space-y-5">
         <div>
@@ -818,30 +1066,37 @@
               <i class="fa-solid fa-signature text-emerald-600"></i> ផ្នែកខាងក្រោមតារាង & ហត្ថលេខា (Footer)
             </h3>
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">ទីតាំង និងកាលបរិច្ឆេទចេញរបាយការណ៍</label>
-              <input type="text" id="cfgLocationDateText" placeholder="ឧ. រាជធានីភ្នំពេញ, ថ្ងៃទី ៣០ ខែវិច្ឆិកា ឆ្នាំ២០២៦" required class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-indigo-500">
+              <div class="flex items-center justify-between mb-1">
+                <label class="block text-xs font-bold text-slate-700">ទីតាំង និងកាលបរិច្ឆេទចេញរបាយការណ៍</label>
+                <button type="button" onclick="fillTodayKhmerDate()" class="text-[11px] font-bold text-indigo-600 hover:text-indigo-800">បំពេញថ្ងៃនេះស្វ័យប្រវត្តិ</button>
+              </div>
+              <input type="text" id="cfgLocationDateText" placeholder="ឧ. រាជធានីភ្នំពេញ, ថ្ងៃទី ១៣ ខែធ្នូ ឆ្នាំ២០២៦" required class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-indigo-500">
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div class="p-3.5 bg-white border border-slate-200 rounded-xl space-y-2">
-                <p class="text-xs font-bold text-slate-700">អ្នកធ្វើរបាយការណ៍ (ខាងឆ្វេង)៖</p>
+                <p class="text-xs font-bold text-slate-700">អ្នកទទួលស្គាល់ (ខាងឆ្វេង)៖</p>
                 <div>
-                  <label class="block text-[11px] text-slate-500 mb-0.5">តួនាទី / ចំណងជើង</label>
-                  <input type="text" id="cfgPreparerTitle" required class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 font-semibold">
+                  <label class="block text-[11px] text-slate-500 mb-0.5">ពាក្យបញ្ជាក់ខាងលើ</label>
+                  <input type="text" id="cfgApproverNote" required class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 font-semibold">
                 </div>
                 <div>
-                  <label class="block text-[11px] text-slate-500 mb-0.5">ឈ្មោះអ្នកធ្វើរបាយការណ៍</label>
-                  <input type="text" id="cfgPreparerName" required class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 font-semibold">
-                </div>
-              </div>
-              <div class="p-3.5 bg-white border border-slate-200 rounded-xl space-y-2">
-                <p class="text-xs font-bold text-slate-700">អ្នកទទួលស្គាល់ / នាយកសាលា (ខាងស្តាំ)៖</p>
-                <div>
-                  <label class="block text-[11px] text-slate-500 mb-0.5">តួនាទី / ចំណងជើង</label>
+                  <label class="block text-[11px] text-slate-500 mb-0.5">តួនាទី (ចុះមកក្រោម)</label>
                   <input type="text" id="cfgApproverTitle" required class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 font-semibold">
                 </div>
                 <div>
                   <label class="block text-[11px] text-slate-500 mb-0.5">ឈ្មោះអ្នកទទួលស្គាល់</label>
                   <input type="text" id="cfgApproverName" required class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 font-semibold">
+                </div>
+              </div>
+              <div class="p-3.5 bg-white border border-slate-200 rounded-xl space-y-2">
+                <p class="text-xs font-bold text-slate-700">អ្នកធ្វើតារាង (ខាងស្ដាំ)៖</p>
+                <div>
+                  <label class="block text-[11px] text-slate-500 mb-0.5">តួនាទី / ចំណងជើង</label>
+                  <input type="text" id="cfgPreparerTitle" required class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 font-semibold">
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-500 mb-0.5">ឈ្មោះអ្នកធ្វើតារាង</label>
+                  <input type="text" id="cfgPreparerName" required class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-800 font-semibold">
                 </div>
               </div>
             </div>
@@ -853,6 +1108,121 @@
           </button>
         </form>
       </div>
+      </div>
+
+      <!-- SUB-TAB 4: Google Drive, Admin PIN & Backup -->
+      <div id="adminPanel-system" class="admin-sub-panel hidden space-y-5">
+      <!-- Section 3: Google Drive Integration Card -->
+      <div class="bg-white rounded-3xl shadow-soft border border-slate-200/80 p-6 md:p-8 space-y-5">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 text-xs font-bold mb-1">
+              <i class="fa-brands fa-google-drive"></i> ផ្នែក Cloud Sync
+            </div>
+            <h2 class="text-lg font-bold text-slate-900">
+              ការកំណត់គណនី Google Drive
+            </h2>
+            <p class="text-xs text-slate-500">កំណត់គណនី Google Drive ដែលត្រូវបង្ហាញនៅរបារខាងលើ និងអាសយដ្ឋានថតសម្រាប់រក្សាទុករបាយការណ៍។</p>
+          </div>
+          <button type="button" onclick="openAppsScriptModal()" class="text-xs font-bold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-3 py-2 rounded-xl transition flex items-center gap-1.5">
+            <i class="fa-solid fa-code"></i> មើលកូដ Google Apps Script គំរូ
+          </button>
+        </div>
+
+        <form id="googleDriveForm" onsubmit="handleSaveGoogleDrive(event)" class="space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">ឈ្មោះគណនី / អ៊ីមែល Google Drive <span class="text-rose-500">*</span></label>
+              <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                  <i class="fa-solid fa-envelope"></i>
+                </span>
+                <input type="email" id="cfgDriveAccount" required placeholder="school.admin@gmail.com" class="w-full bg-slate-50 border border-slate-300 rounded-xl pl-9 pr-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-indigo-500">
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Link ថតឯកសារ Google Drive (សម្រាប់បើកផ្ទាល់)</label>
+              <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                  <i class="fa-solid fa-folder-open"></i>
+                </span>
+                <input type="url" id="cfgDriveFolderUrl" placeholder="https://drive.google.com/drive/folders/..." class="w-full bg-slate-50 border border-slate-300 rounded-xl pl-9 pr-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-indigo-500">
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Google Apps Script Webhook URL (ស្រេចចិត្ត - សម្រាប់ Save ស្វ័យប្រវត្តិទៅ Drive)</label>
+            <input type="url" id="cfgDriveScriptUrl" placeholder="https://script.google.com/macros/s/.../exec" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-700 font-mono focus:outline-none focus:border-indigo-500">
+          </div>
+
+          <button type="submit" class="btn-action bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-bold py-2.5 px-6 rounded-xl shadow-md shadow-amber-600/20 flex items-center gap-2">
+            <i class="fa-solid fa-floppy-disk"></i>
+            <span>រក្សាទុកការកំណត់ Google Drive</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- Section 5: Admin Security & PIN Card -->
+      <div class="bg-white rounded-3xl shadow-soft border border-slate-200/80 p-6 md:p-8 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 text-xs font-bold mb-1">
+              <i class="fa-solid fa-shield-halved"></i> សុវត្ថិភាពគណនី Admin
+            </div>
+            <h2 class="text-lg font-bold text-slate-900">
+              លេខកូដសម្ងាត់ Admin (Admin PIN) & ការចាក់សោរបៀបបុគ្គលិក
+            </h2>
+            <p class="text-xs text-slate-500">ពេលបុគ្គលិកស្កេន QR ចុះវត្តមានរៀងខ្លួន ប្រព័ន្ធនឹងបើកក្នុងរបៀបបុគ្គលិក។ គណនី Admin អាចបញ្ចូល PIN ដើម្បីកែវត្តមានច្រឡំភ្លាមៗ (PIN ដើម៖ <code class="font-mono font-bold text-slate-800">1234</code>)។</p>
+          </div>
+          <button type="button" onclick="lockAdminMode()" class="btn-action bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-2">
+            <i class="fa-solid fa-lock"></i> ចាក់សោចូលរបៀបបុគ្គលិកឥឡូវនេះ
+          </button>
+        </div>
+
+        <form onsubmit="handleSaveAdminPin(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">លេខកូដ PIN ថ្មី (៤-៨ ខ្ទង់)</label>
+            <input type="password" id="cfgAdminPin" inputmode="numeric" minlength="4" maxlength="12" required placeholder="ឧ. 1234" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs font-mono font-bold text-slate-800 focus:outline-none focus:border-indigo-500">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">បញ្ជាក់លេខកូដ PIN ថ្មី</label>
+            <input type="password" id="cfgAdminPinConfirm" inputmode="numeric" minlength="4" maxlength="12" required placeholder="វាយម្តងទៀត" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs font-mono font-bold text-slate-800 focus:outline-none focus:border-indigo-500">
+          </div>
+          <button type="submit" class="btn-action bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold py-2.5 px-5 rounded-xl shadow-sm flex items-center justify-center gap-2">
+            <i class="fa-solid fa-key"></i> រក្សាទុក PIN Admin
+          </button>
+        </form>
+      </div>
+
+      <!-- Section 6: Data Backup & System Tools -->
+      <div class="bg-white rounded-3xl shadow-soft border border-slate-200/80 p-6 md:p-8 space-y-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-purple-50 text-purple-700 text-xs font-bold mb-1">
+            <i class="fa-solid fa-database"></i> ផ្នែកបម្រុងទុកទិន្នន័យ
+          </div>
+          <h2 class="text-lg font-bold text-slate-900">
+            បម្រុងទុក និងស្ដារទិន្នន័យ (Backup & Restore JSON)
+          </h2>
+          <p class="text-xs text-slate-500">ទាញយកទិន្នន័យទាំងអស់ទុកជាឯកសារ .json ដើម្បីការពារការបាត់បង់ ឬផ្ទេរទៅកុំព្យូទ័រផ្សេង។</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <button onclick="exportFullBackup()" class="btn-action bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm flex items-center gap-2">
+            <i class="fa-solid fa-download"></i> ទាញយកទិន្នន័យបម្រុង (.json)
+          </button>
+
+          <label class="btn-action cursor-pointer bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm flex items-center gap-2">
+            <i class="fa-solid fa-upload"></i> ស្ដារទិន្នន័យពីឯកសារ (.json)
+            <input type="file" accept=".json" onchange="importFullBackup(event)" class="hidden">
+          </label>
+
+          <button onclick="loadDemoDataConfirm()" class="btn-action bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold px-4 py-2.5 rounded-xl flex items-center gap-2">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> ផ្ទុកទិន្នន័យសាកល្បង
+          </button>
+        </div>
+      </div>
+      </div>
 
       <!-- System Version Information Card -->
       <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-6 shadow-soft border border-indigo-900/40 flex flex-col sm:flex-row items-center justify-between gap-4">
@@ -863,13 +1233,13 @@
           <div>
             <div class="flex items-center gap-2">
               <h3 class="text-sm font-bold text-white">ប្រព័ន្ធកត់ត្រាវត្តមានបុគ្គលិកសាលា</h3>
-              <span class="text-[10px] font-bold px-2 py-0.5 bg-indigo-500/30 text-indigo-200 border border-indigo-400/30 rounded-full font-mono">v2.5.0</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 bg-indigo-500/30 text-indigo-200 border border-indigo-400/30 rounded-full font-mono">v3.1</span>
             </div>
             <p class="text-xs text-slate-400 mt-0.5">អ្នកបង្កើត៖ <b class="text-white">ហួត ហៀង</b> • ដំណើរការលើ Web, Local Wi-Fi & Vercel Cloud</p>
           </div>
         </div>
-        <div class="text-xs text-indigo-200/90 font-mono bg-white/5 border border-white/10 px-3.5 py-1.5 rounded-xl shadow-xs">
-          Build 2026.11 (Production)
+        <div class="text-xs text-indigo-200/90 font-mono bg-white/5 border border-white/10 px-3.5 py-1.5 rounded-xl">
+          Build 2026.12 (Clean UI)
         </div>
       </div>
 
@@ -877,7 +1247,7 @@
 
   </main>
 
-  <!-- ==================== SYSTEM FOOTER (អ្នកបង្កើតនៅខាងក្រោមផ្នែកខាងឆ្វេង) ==================== -->
+  <!-- ==================== SYSTEM FOOTER ==================== -->
   <footer class="mt-auto py-4 border-t border-slate-200/80 bg-white/80 backdrop-blur-md no-print">
     <div class="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
       
@@ -900,7 +1270,7 @@
         <span class="hidden sm:inline">ប្រព័ន្ធកត់ត្រាវត្តមានបុគ្គលិកសាលា</span>
         <span class="text-slate-300 hidden sm:inline">•</span>
         <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 font-bold font-mono text-[11px] border border-slate-200">
-          <i class="fa-solid fa-code-branch text-indigo-600 text-[10px]"></i> កំណែ៖ v2.5.0
+          <i class="fa-solid fa-code-branch text-indigo-600 text-[10px]"></i> កំណែ៖ v3.1
         </span>
       </div>
 
@@ -951,6 +1321,34 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: APPS SCRIPT HELPER ==================== -->
+  <div id="appsScriptModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-xl w-full p-6 animate-scaleIn border border-slate-100 space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+          <i class="fa-solid fa-code text-indigo-600"></i> កូដ Google Apps Script សម្រាប់ Save ស្វ័យប្រវត្តិ
+        </h3>
+        <button onclick="closeAppsScriptModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-600 flex items-center justify-center transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-600">ចូលទៅ <b>script.google.com</b> បង្កើតគម្រោងថ្មី បិទភ្ជាប់កូដខាងក្រោម រួចចុច <b>Deploy &gt; Web app (Who has access: Anyone)</b> ហើយយក URL មកដាក់ក្នុងប្រអប់ Webhook URL។</p>
+      <pre id="appsScriptCodeBlock" class="bg-slate-900 text-emerald-300 p-4 rounded-2xl text-[11px] font-mono overflow-x-auto leading-relaxed">function doPost(e) {
+  var data = JSON.parse(e.postData.contents);
+  var folderName = "School_Attendance_Reports";
+  var folders = DriveApp.getFoldersByName(folderName);
+  var folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(folderName);
+  var file = folder.createFile(data.filename, data.content, MimeType.CSV);
+  return ContentService.createTextOutput(JSON.stringify({ status: "ok", id: file.getId() }))
+    .setMimeType(ContentService.MimeType.JSON);
+}</pre>
+      <div class="flex justify-end gap-2">
+        <button onclick="copyAppsScriptCode()" class="btn-action bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2 rounded-xl">ចម្លងកូដ (Copy)</button>
+        <button onclick="closeAppsScriptModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-4 py-2 rounded-xl">បិទ</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== MODAL: ADD / EDIT STAFF ==================== -->
   <div id="staffModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full p-6 animate-scaleIn border border-slate-100">
@@ -971,31 +1369,31 @@
         
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">ឈ្មោះពេញ <span class="text-rose-500">*</span></label>
-          <input type="text" id="modalStaffName" required placeholder="ឧ. ស៊ឹម សុភា" class="w-full bg-slate-50 hover:bg-slate-100/80 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none transition shadow-xs">
+          <input type="text" id="modalStaffName" required placeholder="ឧ. ស៊ឹម សុភា" class="w-full bg-slate-50 hover:bg-slate-100/80 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none transition">
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">ភេទ</label>
-            <select id="modalStaffGender" class="w-full bg-slate-50 hover:bg-slate-100/80 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none transition shadow-xs">
+            <select id="modalStaffGender" class="w-full bg-slate-50 hover:bg-slate-100/80 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none transition">
               <option value="ស្រី">ស្រី</option>
               <option value="ប្រុស">ប្រុស</option>
             </select>
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">លេខទូរស័ព្ទ</label>
-            <input type="text" id="modalStaffPhone" placeholder="012 xxx xxx" class="w-full bg-slate-50 hover:bg-slate-100/80 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-mono text-slate-800 focus:outline-none transition shadow-xs">
+            <input type="text" id="modalStaffPhone" placeholder="012 xxx xxx" class="w-full bg-slate-50 hover:bg-slate-100/80 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-mono text-slate-800 focus:outline-none transition">
           </div>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">តួនាទី <span class="text-rose-500">*</span></label>
-            <input type="text" id="modalStaffRole" placeholder="ឧ. គ្រូបង្រៀន" required class="w-full bg-slate-50 hover:bg-slate-100/80 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none transition shadow-xs">
+            <input type="text" id="modalStaffRole" placeholder="ឧ. គ្រូបង្រៀន" required class="w-full bg-slate-50 hover:bg-slate-100/80 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none transition">
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">វេនការងារ</label>
-            <select id="modalStaffShift" class="w-full bg-slate-50 hover:bg-slate-100/80 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none transition shadow-xs">
+            <select id="modalStaffShift" class="w-full bg-slate-50 hover:bg-slate-100/80 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none transition">
               <option value="ពេញម៉ោង">ពេញម៉ោង</option>
               <option value="វេនព្រឹក">វេនព្រឹក</option>
               <option value="វេនរសៀល">វេនរសៀល</option>
@@ -1003,18 +1401,16 @@
           </div>
         </div>
 
-        <!-- មុខវិជ្ជា ឬសៀវភៅបង្រៀន -->
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">មុខវិជ្ជា ឬសៀវភៅដែលបង្រៀន <span class="text-indigo-600">*</span></label>
-          <input type="text" id="modalStaffSubject" placeholder="ឧ. គណិតវិទ្យា ថ្នាក់ទី៩ ឬ Family & Friends 3" class="w-full bg-slate-50 hover:bg-slate-100/80 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none transition shadow-xs">
+          <input type="text" id="modalStaffSubject" required placeholder="ឧ. គណិតវិទ្យា ថ្នាក់ទី៩ ឬ Family & Friends 3" class="w-full bg-slate-50 hover:bg-slate-100/80 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none transition">
         </div>
 
-        <!-- ស្ថានភាពបុគ្គលិក (សកម្ម, ឈប់, ព្យួរ) -->
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">ស្ថានភាពបុគ្គលិក <span class="text-rose-500">*</span></label>
-          <select id="modalStaffStatus" required class="w-full bg-slate-50 hover:bg-slate-100/80 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none transition shadow-xs">
+          <select id="modalStaffStatus" required class="w-full bg-slate-50 hover:bg-slate-100/80 focus:bg-white border border-slate-300 focus:border-indigo-500 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none transition">
             <option value="សកម្ម">🟢 សកម្ម (Active - កំពុងបង្រៀន/ធ្វើការ)</option>
-            <option value="ព្យួរ">🟡 ព្យួរ (Suspended - ព្យួរកិច្ចសន្យា/ព្យួរការងារបណ្តោះអាសន្ន)</option>
+            <option value="ព្យួរ">🟡 ព្យួរ (Suspended - ព្យួរការងារបណ្តោះអាសន្ន)</option>
             <option value="ឈប់">🔴 ឈប់ (Resigned - បានលាលែង ឬឈប់បង្រៀន)</option>
           </select>
         </div>
@@ -1026,6 +1422,165 @@
           <button type="submit" class="btn-action px-6 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs sm:text-sm font-bold shadow-md shadow-indigo-600/20">
             រក្សាទុក
           </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: EDIT / ADD ATTENDANCE RECORD (ADMIN) ==================== -->
+  <div id="editAttendanceModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 animate-scaleIn border border-slate-100">
+      <div class="flex items-center justify-between pb-3.5 border-b border-slate-100">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center text-lg">
+            <i class="fa-solid fa-clock"></i>
+          </div>
+          <div>
+            <h3 id="editAttModalTitle" class="font-bold text-slate-900 text-base">កែប្រែម៉ោងវត្តមាន (Admin)</h3>
+            <p id="editAttStaffLabel" class="text-xs text-slate-500">-</p>
+          </div>
+        </div>
+        <button onclick="closeEditAttendanceModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-600 flex items-center justify-center transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleSaveEditedAttendance(event)" class="mt-4 space-y-3.5">
+        <input type="hidden" id="editAttId">
+        <div id="editAttManualSelectors" class="hidden grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">បុគ្គលិក <span class="text-rose-500">*</span></label>
+            <select id="editAttStaffSelect" onchange="onManualAttTargetChanged()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-800"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">កាលបរិច្ឆេទ <span class="text-rose-500">*</span></label>
+            <input type="date" id="editAttDateInput" onchange="onManualAttTargetChanged()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-mono font-bold text-slate-800">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-xs font-bold text-slate-700">ចូលពេលព្រឹក</label>
+              <button type="button" onclick="document.getElementById('editAttMorningIn').value=''" class="text-[10px] text-rose-500 hover:underline">សម្អាត</button>
+            </div>
+            <input type="time" step="1" id="editAttMorningIn" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-800">
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-xs font-bold text-slate-700">ចេញថ្ងៃត្រង់</label>
+              <button type="button" onclick="document.getElementById('editAttMorningOut').value=''" class="text-[10px] text-rose-500 hover:underline">សម្អាត</button>
+            </div>
+            <input type="time" step="1" id="editAttMorningOut" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-800">
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-xs font-bold text-slate-700">ចូលពេលរសៀល</label>
+              <button type="button" onclick="document.getElementById('editAttAfternoonIn').value=''" class="text-[10px] text-rose-500 hover:underline">សម្អាត</button>
+            </div>
+            <input type="time" step="1" id="editAttAfternoonIn" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-800">
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-xs font-bold text-slate-700">ចេញពេលល្ងាច</label>
+              <button type="button" onclick="document.getElementById('editAttAfternoonOut').value=''" class="text-[10px] text-rose-500 hover:underline">សម្អាត</button>
+            </div>
+            <input type="time" step="1" id="editAttAfternoonOut" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-800">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">កំណត់ចំណាំ (បញ្ជាក់ការកែប្រែ)</label>
+          <input type="text" id="editAttNotes" placeholder="ឧ. Admin កែម៉ោងដោយសារចុចច្រឡំ" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800">
+        </div>
+        <div class="pt-3 flex items-center justify-between gap-2 border-t border-slate-100">
+          <button type="button" id="editAttDeleteBtn" onclick="deleteCurrentEditingAttendance()" class="hidden px-3 py-2 text-xs font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-xl transition">
+            <i class="fa-solid fa-trash-can mr-1"></i> លុបកំណត់ត្រា
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" onclick="closeEditAttendanceModal()" class="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition">បោះបង់</button>
+            <button type="submit" class="btn-action px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm">រក្សាទុកការកែប្រែ</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: QR CODE SCANNER ==================== -->
+  <div id="qrScannerModal" class="hidden fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-6 animate-scaleIn border border-slate-100 space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center text-lg">
+            <i class="fa-solid fa-qrcode"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-slate-900 text-base">ស្កេន QR កត់ត្រាវត្តមាន</h3>
+            <p class="text-[11px] text-slate-500">ដាក់កូដ QR របស់អ្នកនៅចំពោះមុខកាមេរ៉ា</p>
+          </div>
+        </div>
+        <button onclick="closeQrScanner()" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-600 flex items-center justify-center transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="relative rounded-2xl overflow-hidden bg-slate-950 aspect-square flex items-center justify-center border border-slate-200">
+        <video id="qrVideo" playsinline muted class="w-full h-full object-cover"></video>
+        <canvas id="qrScanCanvas" class="hidden"></canvas>
+        <!-- Scanning frame overlay -->
+        <div class="absolute inset-0 pointer-events-none flex items-center justify-center">
+          <div class="w-52 h-52 border-2 border-emerald-400 rounded-2xl shadow-[0_0_0_9999px_rgba(15,23,42,0.45)] relative">
+            <span class="absolute -top-6 left-1/2 -translate-x-1/2 text-[11px] font-bold text-emerald-300 bg-slate-900/80 px-2.5 py-0.5 rounded-full whitespace-nowrap">កំពុងស្វែងរក QR...</span>
+          </div>
+        </div>
+        <div id="qrCameraError" class="hidden absolute inset-0 bg-slate-900/95 text-white p-6 flex flex-col items-center justify-center text-center space-y-2">
+          <i class="fa-solid fa-video-slash text-3xl text-amber-400"></i>
+          <p class="text-xs font-bold">មិនអាចបើកកាមេរ៉ាបានទេ</p>
+          <p id="qrCameraErrorMsg" class="text-[11px] text-slate-300">សូមអនុញ្ញាតការប្រើកាមេរ៉ា ឬវាយកូដបុគ្គលិក (ឧ. ST001) ខាងក្រោម។</p>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-2">
+        <button type="button" onclick="switchScannerCamera()" class="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-xl flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-camera-rotate"></i> ប្តូរកាមេរ៉ា
+        </button>
+        <span id="qrScanStatusText" class="text-[11px] text-slate-500 font-medium">រួចរាល់សម្រាប់ស្កេន</span>
+      </div>
+
+      <!-- Fallback Manual / USB Scanner Input -->
+      <form onsubmit="handleManualQrSubmit(event)" class="pt-2 border-t border-slate-100 flex gap-2">
+        <input type="text" id="manualQrInput" placeholder="ឬវាយកូដបុគ្គលិក (ឧ. ST001) ឬ Link QR..." class="flex-1 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono text-slate-800 focus:outline-none focus:border-indigo-500">
+        <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2 rounded-xl">បញ្ជាក់</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADMIN PIN LOGIN ==================== -->
+  <div id="adminPinModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 animate-scaleIn border border-slate-100">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-rose-500/10 text-rose-600 flex items-center justify-center text-lg">
+            <i class="fa-solid fa-user-shield"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-slate-900 text-base">ចូលគណនី Admin</h3>
+            <p class="text-[11px] text-slate-500">បញ្ចូលលេខកូដ PIN ដើម្បីកែវត្តមាន ឬគ្រប់គ្រង</p>
+          </div>
+        </div>
+        <button onclick="closeAdminPinModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-600 flex items-center justify-center transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleAdminPinSubmit(event)" class="mt-4 space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">លេខកូដសម្ងាត់ PIN</label>
+          <input type="password" id="adminPinInput" inputmode="numeric" required placeholder="បញ្ចូល PIN (លំនាំដើម៖ 1234)" class="w-full bg-slate-50 border border-slate-300 focus:border-indigo-500 rounded-xl px-4 py-3 text-center text-lg font-mono font-extrabold tracking-widest text-slate-900 focus:outline-none">
+          <p id="adminPinDefaultHint" class="text-[11px] text-slate-400 mt-1.5 text-center">លេខកូដ PIN លំនាំដើមគឺ <code class="font-mono font-bold text-slate-600">1234</code></p>
+        </div>
+        <div class="flex gap-2">
+          <button type="button" onclick="closeAdminPinModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold py-2.5 rounded-xl transition">បោះបង់</button>
+          <button type="submit" class="flex-1 btn-action bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold py-2.5 rounded-xl shadow-sm">ដោះសោ Admin</button>
         </div>
       </form>
     </div>
@@ -1047,10 +1602,11 @@
       schoolName: "សាលារៀនយើង",
       reportTitle: "របាយការណ៍វត្តមាន ការមកយឺត និងអវត្តមានរបស់លោកគ្រូ-អ្នកគ្រូ",
       headerNote: "សម្រាប់បូកសរុបប្រចាំខែ និងគណនាប្រាក់បៀវត្សរ៍/ប្រាក់ឧបត្ថម្ភ",
-      locationDateText: "រាជធានីភ្នំពេញ, ថ្ងៃទី ៣០ ខែវិច្ឆិកា ឆ្នាំ២០២៦",
-      preparerTitle: "អ្នករៀបចំរបាយការណ៍",
+      locationDateText: "រាជធានីភ្នំពេញ, ថ្ងៃទី ៣០ ខែធ្នូ ឆ្នាំ២០២៦",
+      preparerTitle: "អ្នកធ្វើតារាង",
       preparerName: "គង់ សុភាព (រដ្ឋបាល)",
-      approverTitle: "បានឃើញ និងឯកភាព / នាយកសាលា",
+      approverNote: "បានឃើញ និងឯកភាព",
+      approverTitle: "នាយក/នាយិកា",
       approverName: "សុខ ចិន្តា"
     };
 
@@ -1060,65 +1616,212 @@
       scriptWebhookUrl: ""
     };
 
+    const DEFAULT_ADMIN_SECURITY = {
+      pin: "1234"
+    };
+
+    function getDefaultQrBaseUrl() {
+      if (typeof window !== 'undefined' && window.location && (window.location.protocol === 'http:' || window.location.protocol === 'https:')) {
+        return window.location.origin + window.location.pathname;
+      }
+      return '';
+    }
+
+    function createDemoData() {
+      const today = getTodayString();
+      const d = new Date();
+      const ym = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+      const dayNum = d.getDate();
+      const prevDay1 = ym + '-' + String(Math.max(1, dayNum - 2)).padStart(2, '0');
+      const prevDay2 = ym + '-' + String(Math.max(1, dayNum - 1)).padStart(2, '0');
+
+      return {
+        settings: { ...DEFAULT_SETTINGS },
+        reportConfig: { ...DEFAULT_REPORT_CONFIG },
+        googleDrive: { ...DEFAULT_GOOGLE_DRIVE },
+        adminSecurity: { ...DEFAULT_ADMIN_SECURITY },
+        qrConfig: { baseUrl: getDefaultQrBaseUrl(), payloadMode: getDefaultQrBaseUrl() ? 'url' : 'id' },
+        staff: [
+          { id: 'ST001', name: 'សុខ ចិន្តា', gender: 'ប្រុស', phone: '012 345 678', role: 'នាយកសាលា', shift: 'ពេញម៉ោង', subject: 'គ្រប់គ្រងទូទៅ & គរុកោសល្យ', status: 'សកម្ម' },
+          { id: 'ST002', name: 'ស៊ឹម សុភា', gender: 'ស្រី', phone: '012 889 900', role: 'គ្រូបង្រៀន', shift: 'ពេញម៉ោង', subject: 'គណិតវិទ្យា (ថ្នាក់ទី៨ និងទី៩)', status: 'សកម្ម' },
+          { id: 'ST003', name: 'កែវ មករា', gender: 'ប្រុស', phone: '077 456 123', role: 'គ្រូបង្រៀន', shift: 'វេនព្រឹក', subject: 'ភាសាខ្មែរ & សីលធម៌ពលរដ្ឋ', status: 'សកម្ម' },
+          { id: 'ST004', name: 'គង់ សុភាព', gender: 'ស្រី', phone: '092 555 222', role: 'រដ្ឋបាល', shift: 'ពេញម៉ោង', subject: 'រដ្ឋបាល សិស្ស និងគណនេយ្យ', status: 'សកម្ម' },
+          { id: 'ST005', name: 'ជា វីរៈ', gender: 'ប្រុស', phone: '096 111 222', role: 'សន្តិសុខ', shift: 'ពេញម៉ោង', subject: 'សន្តិសុខ និងសណ្តាប់ធ្នាប់ទូទៅ', status: 'ព្យួរ' }
+        ],
+        attendance: [
+          {
+            id: 'AT-DEMO-1',
+            date: prevDay1,
+            staffId: 'ST001',
+            morningCheckIn: '06:55:12',
+            morningCheckOut: '11:32:05',
+            morningLateMinutes: 0,
+            afternoonCheckIn: '12:58:10',
+            afternoonCheckOut: '17:04:00',
+            afternoonLateMinutes: 0,
+            status: 'On Time',
+            notes: 'មកទាន់ពេល'
+          },
+          {
+            id: 'AT-DEMO-2',
+            date: prevDay1,
+            staffId: 'ST002',
+            morningCheckIn: '07:22:00',
+            morningCheckOut: '11:30:40',
+            morningLateMinutes: 22,
+            afternoonCheckIn: '13:02:15',
+            afternoonCheckOut: '17:01:20',
+            afternoonLateMinutes: 0,
+            status: 'Late',
+            notes: 'ស្ទះចរាចរណ៍ពេលព្រឹក'
+          },
+          {
+            id: 'AT-DEMO-3',
+            date: prevDay2,
+            staffId: 'ST001',
+            morningCheckIn: '06:58:00',
+            morningCheckOut: '11:35:00',
+            morningLateMinutes: 0,
+            afternoonCheckIn: '12:55:00',
+            afternoonCheckOut: '17:05:00',
+            afternoonLateMinutes: 0,
+            status: 'On Time',
+            notes: ''
+          },
+          {
+            id: 'AT-DEMO-4',
+            date: today,
+            staffId: 'ST004',
+            morningCheckIn: '06:57:30',
+            morningCheckOut: null,
+            morningLateMinutes: 0,
+            afternoonCheckIn: null,
+            afternoonCheckOut: null,
+            afternoonLateMinutes: 0,
+            status: 'On Time',
+            notes: 'រៀបចំឯកសារពេលព្រឹក'
+          }
+        ],
+        leaves: [
+          {
+            id: 'LV-DEMO-1',
+            staffId: 'ST003',
+            type: 'ធុរៈផ្ទាល់ខ្លួន',
+            startDate: prevDay2,
+            endDate: prevDay2,
+            reason: 'មានធុរៈគ្រួសារនៅខេត្ត',
+            status: 'Approved'
+          }
+        ]
+      };
+    }
+
     let appData = {
       settings: { ...DEFAULT_SETTINGS },
       reportConfig: { ...DEFAULT_REPORT_CONFIG },
       googleDrive: { ...DEFAULT_GOOGLE_DRIVE },
+      adminSecurity: { ...DEFAULT_ADMIN_SECURITY },
+      qrConfig: { baseUrl: '', payloadMode: 'url' },
       staff: [],
       attendance: [],
       leaves: []
     };
+
+    let currentLeaveFilter = 'All';
+    let isAdminMode = true;
+    let isKioskMode = false;
+    let pendingAdminCallback = null;
+    let qrVideoStream = null;
+    let qrScanAnimFrame = null;
+    let qrFacingMode = 'environment';
+
+    // Escape HTML to prevent XSS/broken table markup
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
 
     // Load Data
     async function loadData() {
       try {
         const res = await fetch('/api/data');
         if (res.ok) {
-          appData = await res.json();
-          if (!appData.settings) appData.settings = { ...DEFAULT_SETTINGS };
-          if (!appData.reportConfig) appData.reportConfig = { ...DEFAULT_REPORT_CONFIG };
-          if (!appData.googleDrive) appData.googleDrive = { ...DEFAULT_GOOGLE_DRIVE };
-          migrateStaffFields();
-          updateDriveAccountDisplay();
+          const remoteData = await res.json();
+          if (remoteData && Array.isArray(remoteData.staff) && remoteData.staff.length > 0) {
+            appData = remoteData;
+          } else {
+            loadFromLocalStorage();
+          }
         } else {
           loadFromLocalStorage();
         }
       } catch (e) {
         loadFromLocalStorage();
       }
+      normalizeData();
       initUI();
     }
 
-    function migrateStaffFields() {
-      if (appData.staff) {
-        appData.staff.forEach(s => {
-          if (!s.status) s.status = 'សកម្ម';
-          if (!s.subject) {
-            if (s.id === 'ST001') s.subject = 'គ្រប់គ្រងទូទៅ & គរុកោសល្យ';
-            else if (s.id === 'ST002') s.subject = 'គណិតវិទ្យា (ថ្នាក់ទី៨ និងទី៩)';
-            else if (s.id === 'ST003') s.subject = 'ភាសាខ្មែរ & សីលធម៌ពលរដ្ឋ';
-            else if (s.id === 'ST004') s.subject = 'រដ្ឋបាល សិស្ស និងគណនេយ្យ';
-            else if (s.id === 'ST005') { s.subject = 'សន្តិសុខ និងសណ្តាប់ធ្នាប់ទូទៅ'; s.status = 'ព្យួរ'; }
-            else s.subject = '';
-          }
-        });
+    function normalizeData() {
+      if (!appData.settings) appData.settings = { ...DEFAULT_SETTINGS };
+      if (!appData.reportConfig) appData.reportConfig = { ...DEFAULT_REPORT_CONFIG };
+      if (!appData.reportConfig.approverNote) appData.reportConfig.approverNote = DEFAULT_REPORT_CONFIG.approverNote;
+      if (appData.reportConfig.approverTitle === 'បានឃើញ និងឯកភាព / នាយកសាលា') {
+        appData.reportConfig.approverTitle = 'នាយក/នាយិកា';
       }
+      if (appData.reportConfig.preparerTitle === 'អ្នករៀបចំរបាយការណ៍') {
+        appData.reportConfig.preparerTitle = 'អ្នកធ្វើតារាង';
+      }
+      if (!appData.googleDrive) appData.googleDrive = { ...DEFAULT_GOOGLE_DRIVE };
+      if (!appData.adminSecurity) appData.adminSecurity = { ...DEFAULT_ADMIN_SECURITY };
+      if (!appData.adminSecurity.pin) appData.adminSecurity.pin = '1234';
+      if (!appData.qrConfig) {
+        const defUrl = getDefaultQrBaseUrl();
+        appData.qrConfig = { baseUrl: defUrl, payloadMode: defUrl ? 'url' : 'id' };
+      }
+      if (!Array.isArray(appData.staff)) appData.staff = [];
+      if (!Array.isArray(appData.attendance)) appData.attendance = [];
+      if (!Array.isArray(appData.leaves)) appData.leaves = [];
+      migrateStaffFields();
+    }
+
+    function migrateStaffFields() {
+      appData.staff.forEach(s => {
+        if (!s.status) s.status = 'សកម្ម';
+        if (!s.subject) {
+          if (s.id === 'ST001') s.subject = 'គ្រប់គ្រងទូទៅ & គរុកោសល្យ';
+          else if (s.id === 'ST002') s.subject = 'គណិតវិទ្យា (ថ្នាក់ទី៨ និងទី៩)';
+          else if (s.id === 'ST003') s.subject = 'ភាសាខ្មែរ & សីលធម៌ពលរដ្ឋ';
+          else if (s.id === 'ST004') s.subject = 'រដ្ឋបាល សិស្ស និងគណនេយ្យ';
+          else if (s.id === 'ST005') { s.subject = 'សន្តិសុខ និងសណ្តាប់ធ្នាប់ទូទៅ'; s.status = 'ព្យួរ'; }
+          else s.subject = '';
+        }
+      });
     }
 
     function loadFromLocalStorage() {
       const saved = localStorage.getItem('school_attendance_data');
       if (saved) {
-        appData = JSON.parse(saved);
-        if (!appData.settings) appData.settings = { ...DEFAULT_SETTINGS };
-        if (!appData.reportConfig) appData.reportConfig = { ...DEFAULT_REPORT_CONFIG };
-        if (!appData.googleDrive) appData.googleDrive = { ...DEFAULT_GOOGLE_DRIVE };
-        migrateStaffFields();
+        try {
+          appData = JSON.parse(saved);
+        } catch (e) {
+          appData = createDemoData();
+        }
+      } else {
+        appData = createDemoData();
+        localStorage.setItem('school_attendance_data', JSON.stringify(appData));
       }
-      updateDriveAccountDisplay();
     }
 
     async function saveData() {
       localStorage.setItem('school_attendance_data', JSON.stringify(appData));
+      updateDailyKPIs();
+      updatePendingLeaveBadge();
       try {
         await fetch('/api/data', {
           method: 'POST',
@@ -1152,7 +1855,7 @@
     function getMinutesFromTime(tStr) {
       if (!tStr) return 0;
       const parts = tStr.split(':').map(Number);
-      return parts[0] * 60 + parts[1];
+      return (parts[0] || 0) * 60 + (parts[1] || 0);
     }
 
     function formatMinutes(totalMins) {
@@ -1169,6 +1872,14 @@
       const parts = isoDate.split('-');
       if (parts.length === 3) return `${parts[2]}/${parts[1]}`;
       return isoDate;
+    }
+
+    function countDaysInclusive(startStr, endStr) {
+      if (!startStr || !endStr) return 0;
+      const start = new Date(startStr + 'T00:00:00');
+      const end = new Date(endStr + 'T00:00:00');
+      const diff = Math.round((end - start) / (1000 * 60 * 60 * 24));
+      return diff >= 0 ? diff + 1 : 0;
     }
 
     function calculateLate(actualTime, startTime, thresholdTime) {
@@ -1194,45 +1905,283 @@
       else greeting = '🌙 សាយណ្ហសួស្តី (ពេលល្ងាច)';
       document.getElementById('liveGreeting').innerText = greeting;
 
+      const s = appData.settings || DEFAULT_SETTINGS;
+      const curMins = now.getHours() * 60 + now.getMinutes();
+      const mIn = getMinutesFromTime(s.morningIn);
+      const mOut = getMinutesFromTime(s.morningOut);
+      const aIn = getMinutesFromTime(s.afternoonIn);
+      const aOut = getMinutesFromTime(s.afternoonOut);
+
+      let shiftText = 'ក្រៅម៉ោងការងារ';
+      if (curMins >= mIn - 30 && curMins <= mOut) shiftText = 'កំពុងដំណើរការ៖ វេនពេលព្រឹក';
+      else if (curMins > mOut && curMins < aIn) shiftText = 'ម៉ោងសម្រាកថ្ងៃត្រង់';
+      else if (curMins >= aIn && curMins <= aOut + 30) shiftText = 'កំពុងដំណើរការ៖ វេនពេលរសៀល';
+      document.getElementById('liveShiftIndicator').innerHTML = `<i class="fa-regular fa-hourglass-half"></i><span>${shiftText}</span>`;
+
       const daysKm = ['អាទិត្យ', 'ច័ន្ទ', 'អង្គារ', 'ពុធ', 'ព្រហស្បតិ៍', 'សុក្រ', 'សៅរ៍'];
       const monthsKm = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'];
       document.getElementById('liveDate').innerText = 
         `ថ្ងៃ${daysKm[now.getDay()]} ទី${String(now.getDate()).padStart(2, '0')} ខែ${monthsKm[now.getMonth()]} ឆ្នាំ${now.getFullYear()}`;
     }
     setInterval(updateClock, 1000);
-    updateClock();
+
+    // ==================== ADMIN MODE & PIN SECURITY ====================
+    function updateAdminModeUI() {
+      const btn = document.getElementById('adminModeBtn');
+      const icon = document.getElementById('adminModeIcon');
+      const label = document.getElementById('adminModeLabel');
+      if (!btn) return;
+
+      if (isAdminMode) {
+        btn.className = 'group flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-all duration-200';
+        icon.className = 'fa-solid fa-unlock-keyhole text-emerald-600 text-xs';
+        label.className = 'text-xs font-bold text-emerald-800';
+        label.innerText = 'គណនី Admin';
+      } else {
+        btn.className = 'group flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 transition-all duration-200';
+        icon.className = 'fa-solid fa-lock text-amber-600 text-xs';
+        label.className = 'text-xs font-bold text-amber-800';
+        label.innerText = 'របៀបបុគ្គលិក';
+      }
+      renderTodayAttendance();
+      if (!document.getElementById('section-leave').classList.contains('hidden')) {
+        renderLeavesList();
+      }
+    }
+
+    function toggleAdminLock() {
+      if (isAdminMode) {
+        lockAdminMode();
+      } else {
+        openAdminPinModal();
+      }
+    }
+
+    function lockAdminMode() {
+      isAdminMode = false;
+      sessionStorage.removeItem('school_admin_unlocked');
+      updateAdminModeUI();
+      const activeTab = ['qr', 'admin'].find(t => !document.getElementById(`section-${t}`).classList.contains('hidden'));
+      if (activeTab) switchTab('checkin');
+      showToast('បានប្តូរទៅរបៀបបុគ្គលិក (Admin ត្រូវបានចាក់សោ)!', 'success');
+    }
+
+    function requestAdminAction(callback) {
+      if (isAdminMode) {
+        callback();
+        return;
+      }
+      pendingAdminCallback = callback;
+      openAdminPinModal();
+    }
+
+    function openAdminPinModal() {
+      const input = document.getElementById('adminPinInput');
+      const hint = document.getElementById('adminPinDefaultHint');
+      const curPin = (appData.adminSecurity && appData.adminSecurity.pin) || '1234';
+      hint.classList.toggle('hidden', curPin !== '1234');
+      input.value = '';
+      document.getElementById('adminPinModal').classList.remove('hidden');
+      setTimeout(() => input.focus(), 50);
+    }
+
+    function closeAdminPinModal() {
+      document.getElementById('adminPinModal').classList.add('hidden');
+      pendingAdminCallback = null;
+    }
+
+    function handleAdminPinSubmit(e) {
+      e.preventDefault();
+      const entered = document.getElementById('adminPinInput').value.trim();
+      const curPin = (appData.adminSecurity && appData.adminSecurity.pin) || '1234';
+      if (entered !== curPin) {
+        showToast('លេខកូដ PIN មិនត្រឹមត្រូវទេ!', 'error');
+        document.getElementById('adminPinInput').select();
+        return;
+      }
+      isAdminMode = true;
+      sessionStorage.setItem('school_admin_unlocked', '1');
+      const cb = pendingAdminCallback;
+      closeAdminPinModal();
+      updateAdminModeUI();
+      showToast('បានចូលគណនី Admin ជោគជ័យ! អ្នកអាចកែវត្តមានបានភ្លាមៗ', 'success');
+      if (typeof cb === 'function') cb();
+    }
+
+    function handleSaveAdminPin(e) {
+      e.preventDefault();
+      const pin1 = document.getElementById('cfgAdminPin').value.trim();
+      const pin2 = document.getElementById('cfgAdminPinConfirm').value.trim();
+      if (pin1.length < 4) {
+        showToast('PIN ត្រូវមានយ៉ាងតិច ៤ ខ្ទង់!', 'error');
+        return;
+      }
+      if (pin1 !== pin2) {
+        showToast('លេខកូដ PIN ទាំងពីរមិនដូចគ្នាទេ!', 'error');
+        return;
+      }
+      appData.adminSecurity = { pin: pin1 };
+      saveData();
+      document.getElementById('cfgAdminPin').value = '';
+      document.getElementById('cfgAdminPinConfirm').value = '';
+      showToast('បានផ្លាស់ប្តូរលេខកូដ PIN Admin ជោគជ័យ!', 'success');
+    }
 
     // Tab Navigation
     function switchTab(tab) {
-      document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.classList.remove('bg-indigo-600/90', 'text-white', 'shadow-sm');
-        btn.classList.add('text-slate-300', 'hover:text-white', 'hover:bg-slate-800/50');
-      });
-      document.getElementById(`tab-${tab}`).classList.add('bg-indigo-600/90', 'text-white', 'shadow-sm');
-      document.getElementById(`tab-${tab}`).classList.remove('text-slate-300', 'hover:text-white', 'hover:bg-slate-800/50');
+      if ((tab === 'qr' || tab === 'admin') && !isAdminMode) {
+        requestAdminAction(() => switchTab(tab));
+        return;
+      }
 
-      ['checkin', 'leave', 'monthly', 'admin'].forEach(t => {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('bg-indigo-600', 'text-white', 'shadow-sm', 'font-bold');
+        btn.classList.add('text-slate-600', 'hover:text-slate-900', 'hover:bg-white', 'font-semibold');
+      });
+      const activeBtn = document.getElementById(`tab-${tab}`);
+      activeBtn.classList.add('bg-indigo-600', 'text-white', 'shadow-sm', 'font-bold');
+      activeBtn.classList.remove('text-slate-600', 'hover:text-slate-900', 'hover:bg-white', 'font-semibold');
+
+      ['checkin', 'leave', 'monthly', 'qr', 'admin'].forEach(t => {
         document.getElementById(`section-${t}`).classList.add('hidden');
       });
       document.getElementById(`section-${tab}`).classList.remove('hidden');
 
+      if (tab === 'checkin') {
+        renderTodayAttendance();
+        updateDailyKPIs();
+      }
       if (tab === 'monthly') renderMonthlyReport();
+      if (tab === 'qr') renderQrCenter();
       if (tab === 'admin') renderAdminSettings();
       if (tab === 'leave') renderLeavesList();
     }
 
+    function switchAdminSubTab(sub) {
+      document.querySelectorAll('.admin-sub-btn').forEach(btn => {
+        btn.classList.remove('bg-indigo-600', 'text-white', 'shadow-xs', 'font-bold');
+        btn.classList.add('text-slate-600', 'hover:bg-slate-100', 'font-semibold');
+      });
+      const activeBtn = document.getElementById(`adminSubBtn-${sub}`);
+      if (activeBtn) {
+        activeBtn.classList.add('bg-indigo-600', 'text-white', 'shadow-xs', 'font-bold');
+        activeBtn.classList.remove('text-slate-600', 'hover:bg-slate-100', 'font-semibold');
+      }
+
+      document.querySelectorAll('.admin-sub-panel').forEach(p => p.classList.add('hidden'));
+      const panel = document.getElementById(`adminPanel-${sub}`);
+      if (panel) panel.classList.remove('hidden');
+    }
+
     // Initialize UI Elements
     function initUI() {
+      updateClock();
+      handleInitialUrlParams();
       populateStaffDropdowns();
       updateSettingsDisplay();
       updateReportConfigDisplay();
       updateDriveAccountDisplay();
+      updateDailyKPIs();
+      updatePendingLeaveBadge();
 
       const today = new Date();
       const curMonth = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0');
       document.getElementById('monthlyReportPicker').value = curMonth;
+      document.getElementById('leaveStartDate').value = getTodayString();
+      document.getElementById('leaveEndDate').value = getTodayString();
+      updateLeaveDaysPreview();
 
+      if (appData.qrConfig) {
+        document.getElementById('cfgQrBaseUrl').value = appData.qrConfig.baseUrl || getDefaultQrBaseUrl();
+        document.getElementById('cfgQrPayloadMode').value = appData.qrConfig.payloadMode || 'url';
+      }
+
+      updateAdminModeUI();
       renderTodayAttendance();
+    }
+
+    function handleInitialUrlParams() {
+      const params = new URLSearchParams(window.location.search);
+      const staffParam = params.get('staff');
+      const kioskParam = params.get('kiosk');
+
+      if (staffParam || kioskParam) {
+        isKioskMode = true;
+        isAdminMode = sessionStorage.getItem('school_admin_unlocked') === '1';
+      }
+
+      if (staffParam) {
+        const staff = appData.staff.find(s => s.id.toLowerCase() === staffParam.trim().toLowerCase());
+        if (staff) {
+          populateStaffDropdowns();
+          document.getElementById('staffSelect').value = staff.id;
+          onStaffSelected();
+          showQrScanBanner(
+            `ស្កេន QR ជោគជ័យ៖ ${staff.name}`,
+            `${staff.role}${staff.subject ? ' • ' + staff.subject : ''} — សូមចុចប៊ូតុងចូល/ចេញខាងក្រោម`
+          );
+        } else {
+          showQrScanBanner('រកមិនឃើញលេខកូដបុគ្គលិកនេះទេ', 'សូមស្វែងរកឈ្មោះរបស់អ្នកនៅខាងក្រោម');
+        }
+      } else if (kioskParam) {
+        showQrScanBanner(
+          'ស្វាគមន៍ការចុះវត្តមានដោយខ្លួនឯង (QR Check-In)',
+          'សូមវាយស្វែងរក ឬចុចលើឈ្មោះរបស់អ្នកខាងក្រោម ដើម្បីចុះវត្តមាន'
+        );
+      }
+    }
+
+    function showQrScanBanner(title, subtitle) {
+      const banner = document.getElementById('qrScanBanner');
+      document.getElementById('qrScanBannerTitle').innerText = title;
+      document.getElementById('qrScanBannerSub').innerText = subtitle;
+      banner.classList.remove('hidden');
+    }
+
+    function clearQrBanner() {
+      document.getElementById('qrScanBanner').classList.add('hidden');
+      document.getElementById('staffSelect').value = '';
+      document.getElementById('staffQuickSearch').value = '';
+      isKioskMode = true;
+      populateStaffDropdowns();
+      document.getElementById('staffQuickSearch').focus();
+    }
+
+    function updateDailyKPIs() {
+      const today = getTodayString();
+      const activeStaff = appData.staff.filter(s => (s.status || 'សកម្ម') === 'សកម្ម');
+      const activeIds = new Set(activeStaff.map(s => s.id));
+      const todayRecs = appData.attendance.filter(a => a.date === today && activeIds.has(a.staffId));
+      const presentIds = new Set(todayRecs.map(r => r.staffId));
+
+      const lateTodayCount = todayRecs.filter(r => (r.morningLateMinutes || 0) > 0 || (r.afternoonLateMinutes || 0) > 0).length;
+      const leaveTodayIds = new Set(
+        appData.leaves
+          .filter(l => l.status === 'Approved' && today >= l.startDate && today <= l.endDate && activeIds.has(l.staffId))
+          .map(l => l.staffId)
+      );
+
+      let remainingCount = 0;
+      activeStaff.forEach(s => {
+        if (!presentIds.has(s.id) && !leaveTodayIds.has(s.id)) remainingCount++;
+      });
+
+      document.getElementById('kpiActiveStaff').innerText = activeStaff.length;
+      document.getElementById('kpiPresentToday').innerText = presentIds.size;
+      document.getElementById('kpiLateToday').innerText = lateTodayCount;
+      document.getElementById('kpiLeaveToday').innerText = leaveTodayIds.size;
+      document.getElementById('kpiRemainingToday').innerText = remainingCount;
+    }
+
+    function updatePendingLeaveBadge() {
+      const pending = appData.leaves.filter(l => l.status === 'Pending').length;
+      const badge = document.getElementById('pendingLeaveBadge');
+      if (pending > 0) {
+        badge.innerText = pending;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
     }
 
     function updateSettingsDisplay() {
@@ -1254,7 +2203,7 @@
 
     function updateReportConfigDisplay() {
       const c = appData.reportConfig || DEFAULT_REPORT_CONFIG;
-      document.getElementById('navSchoolName').innerText = `${c.schoolName} - វត្តមានបុគ្គលិក`;
+      document.getElementById('navSchoolNameText').innerText = c.schoolName;
       document.getElementById('viewMinistry').innerText = c.ministry;
       document.getElementById('viewSchoolName').innerText = c.schoolName;
       document.getElementById('viewReportTitle').innerText = c.reportTitle;
@@ -1263,6 +2212,7 @@
       document.getElementById('viewLocationDateText').innerText = c.locationDateText;
       document.getElementById('viewPreparerTitle').innerText = c.preparerTitle;
       document.getElementById('viewPreparerName').innerText = c.preparerName;
+      document.getElementById('viewApproverNote').innerText = c.approverNote || DEFAULT_REPORT_CONFIG.approverNote;
       document.getElementById('viewApproverTitle').innerText = c.approverTitle;
       document.getElementById('viewApproverName').innerText = c.approverName;
 
@@ -1273,6 +2223,7 @@
       document.getElementById('cfgLocationDateText').value = c.locationDateText;
       document.getElementById('cfgPreparerTitle').value = c.preparerTitle;
       document.getElementById('cfgPreparerName').value = c.preparerName;
+      document.getElementById('cfgApproverNote').value = c.approverNote || DEFAULT_REPORT_CONFIG.approverNote;
       document.getElementById('cfgApproverTitle').value = c.approverTitle;
       document.getElementById('cfgApproverName').value = c.approverName;
     }
@@ -1280,21 +2231,82 @@
     function populateStaffDropdowns() {
       const staffSelect = document.getElementById('staffSelect');
       const leaveStaffSelect = document.getElementById('leaveStaffSelect');
+      const quickSearch = (document.getElementById('staffQuickSearch')?.value || '').trim().toLowerCase();
       const curSelected = staffSelect.value;
+      const curLeaveSelected = leaveStaffSelect.value;
 
       staffSelect.innerHTML = '<option value="">-- សូមជ្រើសរើសឈ្មោះរបស់អ្នក --</option>';
       leaveStaffSelect.innerHTML = '<option value="">-- សូមជ្រើសរើសឈ្មោះរបស់អ្នក --</option>';
 
+      const matchedStaff = [];
       appData.staff.forEach(s => {
         const statusIcon = s.status === 'សកម្ម' ? '🟢' : (s.status === 'ព្យួរ' ? '🟡' : '🔴');
         const subjText = s.subject ? ` (${s.subject})` : '';
-        const opt = `<option value="${s.id}">${statusIcon} ${s.name} - ${s.role}${subjText}</option>`;
-        staffSelect.innerHTML += opt;
-        leaveStaffSelect.innerHTML += opt;
+        const optHtml = `<option value="${escapeHtml(s.id)}">${statusIcon} ${escapeHtml(s.name)} - ${escapeHtml(s.role)}${escapeHtml(subjText)}</option>`;
+
+        const matchSearch = !quickSearch ||
+          s.name.toLowerCase().includes(quickSearch) ||
+          (s.id || '').toLowerCase().includes(quickSearch) ||
+          (s.role || '').toLowerCase().includes(quickSearch) ||
+          (s.subject || '').toLowerCase().includes(quickSearch);
+
+        if (matchSearch) {
+          staffSelect.innerHTML += optHtml;
+          matchedStaff.push(s);
+        }
+        leaveStaffSelect.innerHTML += optHtml;
       });
 
-      if (curSelected) staffSelect.value = curSelected;
+      if (curSelected && Array.from(staffSelect.options).some(o => o.value === curSelected)) {
+        staffSelect.value = curSelected;
+      }
+      if (curLeaveSelected && Array.from(leaveStaffSelect.options).some(o => o.value === curLeaveSelected)) {
+        leaveStaffSelect.value = curLeaveSelected;
+      }
+
+      renderQuickStaffChips(matchedStaff, quickSearch);
       onStaffSelected();
+    }
+
+    function renderQuickStaffChips(matchedStaff, quickSearch) {
+      const container = document.getElementById('quickStaffChipsContainer');
+      const chipsEl = document.getElementById('quickStaffChips');
+      if (!container || !chipsEl) return;
+
+      const shouldShow = Boolean(quickSearch) || isKioskMode;
+      if (!shouldShow || matchedStaff.length === 0) {
+        container.classList.add('hidden');
+        chipsEl.innerHTML = '';
+        return;
+      }
+
+      container.classList.remove('hidden');
+      const curSelected = document.getElementById('staffSelect').value;
+      chipsEl.innerHTML = matchedStaff.slice(0, 12).map(s => {
+        const active = s.id === curSelected;
+        const isAvailable = (s.status || 'សកម្ម') === 'សកម្ម';
+        const btnStyle = active
+          ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+          : (isAvailable ? 'bg-slate-50 hover:bg-indigo-50 text-slate-800 border-slate-200 hover:border-indigo-300' : 'bg-slate-100 text-slate-400 border-slate-200');
+        return `
+          <button type="button" onclick="selectStaffById('${escapeHtml(s.id)}')" class="px-3 py-1.5 rounded-xl border text-xs font-bold transition flex items-center gap-1.5 ${btnStyle}">
+            <span>${escapeHtml(s.name)}</span>
+            <span class="text-[10px] opacity-75 font-mono">(${escapeHtml(s.id)})</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectStaffById(staffId) {
+      const staffSelect = document.getElementById('staffSelect');
+      staffSelect.value = staffId;
+      onStaffSelected();
+      const matched = appData.staff.filter(s => (s.id || '').length > 0);
+      const q = (document.getElementById('staffQuickSearch')?.value || '').trim().toLowerCase();
+      renderQuickStaffChips(
+        matched.filter(s => !q || s.name.toLowerCase().includes(q) || s.id.toLowerCase().includes(q) || (s.subject || '').toLowerCase().includes(q)),
+        q
+      );
     }
 
     function onStaffSelected() {
@@ -1312,15 +2324,20 @@
       }
 
       const staff = appData.staff.find(s => s.id === staffId);
+      if (!staff) {
+        card.classList.add('hidden');
+        return;
+      }
+
       const today = getTodayString();
       const rec = appData.attendance.find(a => a.staffId === staffId && a.date === today);
+      const approvedLeaveToday = appData.leaves.find(l => l.staffId === staffId && l.status === 'Approved' && today >= l.startDate && today <= l.endDate);
 
       card.classList.remove('hidden');
       document.getElementById('cardStaffName').innerText = staff.name;
       document.getElementById('cardStaffRole').innerText = `${staff.role} | វេន: ${staff.shift} | ទូរស័ព្ទ: ${staff.phone || '-'}`;
-      document.getElementById('cardStaffSubject').innerHTML = `<i class="fa-solid fa-book-bookmark text-xs"></i> <span>មុខវិជ្ជា/សៀវភៅ៖ ${staff.subject || 'មិនទាន់កំណត់'}</span>`;
+      document.getElementById('cardStaffSubject').innerHTML = `<i class="fa-solid fa-book-bookmark text-xs"></i> <span>មុខវិជ្ជា/សៀវភៅ៖ ${escapeHtml(staff.subject || 'មិនទាន់កំណត់')}</span>`;
 
-      // Status Badge Styling
       const statusBadge = document.getElementById('cardStaffStatusBadge');
       const statusVal = staff.status || 'សកម្ម';
       statusBadge.innerText = statusVal;
@@ -1332,9 +2349,45 @@
         statusBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300';
       }
 
-      // Check if Inactive or Suspended
+      const leaveBadge = document.getElementById('cardStaffLeaveBadge');
+      if (approvedLeaveToday) {
+        leaveBadge.innerText = `កំពុងសុំច្បាប់ (${approvedLeaveToday.type})`;
+        leaveBadge.classList.remove('hidden');
+      } else {
+        leaveBadge.classList.add('hidden');
+      }
+
       const warningBox = document.getElementById('cardStatusWarning');
       const isAvailable = (statusVal === 'សកម្ម');
+
+      const mIn = rec ? (rec.morningCheckIn || null) : null;
+      const mOut = rec ? (rec.morningCheckOut || null) : null;
+      const aIn = rec ? (rec.afternoonCheckIn || null) : null;
+      const aOut = rec ? (rec.afternoonCheckOut || null) : null;
+
+      const mLate = rec ? (rec.morningLateMinutes || 0) : 0;
+      const aLate = rec ? (rec.afternoonLateMinutes || 0) : 0;
+      const totalLateMins = mLate + aLate;
+
+      document.getElementById('statMorningIn').innerHTML = mIn 
+        ? `<span class="text-emerald-600 font-bold">${escapeHtml(mIn)}</span> ${mLate > 0 ? `<span class="text-amber-600 text-[10px] block">(យឺត ${mLate} ន.)</span>` : ''}`
+        : '<span class="text-slate-400">មិនទាន់ចូល</span>';
+        
+      document.getElementById('statMorningOut').innerHTML = mOut 
+        ? `<span class="text-teal-600 font-bold">${escapeHtml(mOut)}</span>`
+        : '<span class="text-slate-400">មិនទាន់ចេញ</span>';
+
+      document.getElementById('statAfternoonIn').innerHTML = aIn 
+        ? `<span class="text-indigo-600 font-bold">${escapeHtml(aIn)}</span> ${aLate > 0 ? `<span class="text-amber-600 text-[10px] block">(យឺត ${aLate} ន.)</span>` : ''}`
+        : '<span class="text-slate-400">មិនទាន់ចូល</span>';
+
+      document.getElementById('statAfternoonOut').innerHTML = aOut 
+        ? `<span class="text-blue-600 font-bold">${escapeHtml(aOut)}</span>`
+        : '<span class="text-slate-400">មិនទាន់ចេញ</span>';
+
+      document.getElementById('cardLateSummaryBadge').innerHTML = totalLateMins > 0
+        ? `<span class="px-3 py-1 bg-amber-100 text-amber-800 border border-amber-300 rounded-full font-bold">⚠️ ថ្ងៃនេះមកយឺត៖ ${formatMinutes(totalLateMins)}</span>`
+        : '<span class="px-3 py-1 bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-full font-bold">✅ មកទាន់ពេលល្អ</span>';
 
       if (!isAvailable) {
         warningBox.classList.remove('hidden');
@@ -1347,35 +2400,6 @@
       } else {
         warningBox.classList.add('hidden');
       }
-
-      const mIn = rec ? (rec.morningCheckIn || null) : null;
-      const mOut = rec ? (rec.morningCheckOut || null) : null;
-      const aIn = rec ? (rec.afternoonCheckIn || null) : null;
-      const aOut = rec ? (rec.afternoonCheckOut || null) : null;
-
-      const mLate = rec ? (rec.morningLateMinutes || 0) : 0;
-      const aLate = rec ? (rec.afternoonLateMinutes || 0) : 0;
-      const totalLateMins = mLate + aLate;
-
-      document.getElementById('statMorningIn').innerHTML = mIn 
-        ? `<span class="text-emerald-600 font-bold">${mIn}</span> ${mLate > 0 ? `<span class="text-amber-600 text-[10px] block">(យឺត ${mLate} ន.)</span>` : ''}`
-        : '<span class="text-slate-400">មិនទាន់ចូល</span>';
-        
-      document.getElementById('statMorningOut').innerHTML = mOut 
-        ? `<span class="text-teal-600 font-bold">${mOut}</span>`
-        : '<span class="text-slate-400">មិនទាន់ចេញ</span>';
-
-      document.getElementById('statAfternoonIn').innerHTML = aIn 
-        ? `<span class="text-indigo-600 font-bold">${aIn}</span> ${aLate > 0 ? `<span class="text-amber-600 text-[10px] block">(យឺត ${aLate} ន.)</span>` : ''}`
-        : '<span class="text-slate-400">មិនទាន់ចូល</span>';
-
-      document.getElementById('statAfternoonOut').innerHTML = aOut 
-        ? `<span class="text-blue-600 font-bold">${aOut}</span>`
-        : '<span class="text-slate-400">មិនទាន់ចេញ</span>';
-
-      document.getElementById('cardLateSummaryBadge').innerHTML = totalLateMins > 0
-        ? `<span class="px-3 py-1 bg-amber-100 text-amber-800 border border-amber-300 rounded-full font-bold">⚠️ ថ្ងៃនេះមកយឺត៖ ${formatMinutes(totalLateMins)}</span>`
-        : '<span class="px-3 py-1 bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-full font-bold">✅ មកទាន់ពេលល្អ</span>';
 
       bMIn.disabled = !!mIn;
       bMOut.disabled = !mIn || !!mOut;
@@ -1438,7 +2462,9 @@
         toastMsg = `ចេញពេលល្ងាចជោគជ័យ! ម៉ោង ${timeNow}`;
       }
 
-      if (notes) rec.notes = notes;
+      if (notes) {
+        rec.notes = rec.notes ? `${rec.notes}; ${notes}` : notes;
+      }
       rec.status = (rec.morningLateMinutes > 0 || rec.afternoonLateMinutes > 0) ? 'Late' : 'On Time';
 
       saveData();
@@ -1450,14 +2476,24 @@
 
     function renderTodayAttendance() {
       const today = getTodayString();
-      const records = appData.attendance.filter(a => a.date === today);
+      const query = (document.getElementById('todaySearchInput')?.value || '').trim().toLowerCase();
+      const allTodayRecords = appData.attendance.filter(a => a.date === today);
       const tbody = document.getElementById('todayAttendanceTable');
       tbody.innerHTML = '';
 
-      document.getElementById('todayCountBadge').innerText = `បានមក ${records.length} នាក់`;
+      document.getElementById('todayCountText').innerText = `បានមក ${allTodayRecords.length} នាក់`;
+
+      const records = allTodayRecords.filter(r => {
+        if (!query) return true;
+        const staff = appData.staff.find(s => s.id === r.staffId) || { name: '', role: '', subject: '' };
+        return staff.name.toLowerCase().includes(query) ||
+               (staff.role || '').toLowerCase().includes(query) ||
+               (staff.subject || '').toLowerCase().includes(query) ||
+               (r.notes || '').toLowerCase().includes(query);
+      });
 
       if (records.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" class="text-center py-8 text-slate-400 font-medium">មិនទាន់មានវត្តមាននៅថ្ងៃនេះនៅឡើយទេ</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" class="text-center py-8 text-slate-400 font-medium">មិនទាន់មានវត្តមានត្រូវគ្នានៅថ្ងៃនេះនៅឡើយទេ</td></tr>';
         return;
       }
 
@@ -1468,32 +2504,244 @@
           ? `<span class="px-2.5 py-1 bg-amber-100 text-amber-900 border border-amber-300 rounded-lg font-bold text-xs">យឺត ${formatMinutes(totalLate)}</span>`
           : '<span class="px-2.5 py-1 bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-lg font-bold text-xs">ទាន់ពេល</span>';
 
+        const actionHtml = isAdminMode
+          ? `
+              <button onclick="openEditAttendanceModal('${escapeHtml(r.id)}')" title="កែម៉ោង" class="text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-2 py-1 rounded-lg text-xs font-bold mr-1 transition">
+                <i class="fa-solid fa-pen"></i>
+              </button>
+              <button onclick="deleteAttendanceRecord('${escapeHtml(r.id)}')" title="លុប" class="text-rose-600 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 px-2 py-1 rounded-lg text-xs font-bold transition">
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            `
+          : `
+              <button onclick="requestAdminAction(() => openEditAttendanceModal('${escapeHtml(r.id)}'))" title="Admin កែប្រែ" class="text-amber-700 hover:text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-2.5 py-1 rounded-lg text-[11px] font-bold transition">
+                <i class="fa-solid fa-lock mr-1"></i>Admin កែ
+              </button>
+            `;
+
         tbody.innerHTML += `
           <tr class="hover:bg-indigo-50/40 transition">
-            <td class="py-3 px-4 font-bold text-slate-900">${staff.name}</td>
+            <td class="py-3 px-4 font-bold text-slate-900">${escapeHtml(staff.name)}</td>
             <td class="py-3 px-4">
-              <div class="font-semibold text-slate-800">${staff.role}</div>
-              <div class="text-[11px] text-indigo-600 font-medium">${staff.subject || ''}</div>
+              <div class="font-semibold text-slate-800">${escapeHtml(staff.role)}</div>
+              <div class="text-[11px] text-indigo-600 font-medium">${escapeHtml(staff.subject || '')}</div>
             </td>
-            <td class="py-3 px-3 text-center font-mono font-bold text-emerald-700">${r.morningCheckIn || '-'}</td>
-            <td class="py-3 px-3 text-center font-mono font-bold text-teal-700">${r.morningCheckOut || '-'}</td>
-            <td class="py-3 px-3 text-center font-mono font-bold text-indigo-700">${r.afternoonCheckIn || '-'}</td>
-            <td class="py-3 px-3 text-center font-mono font-bold text-blue-700">${r.afternoonCheckOut || '-'}</td>
+            <td class="py-3 px-3 text-center font-mono font-bold text-emerald-700">${escapeHtml(r.morningCheckIn || '-')}</td>
+            <td class="py-3 px-3 text-center font-mono font-bold text-teal-700">${escapeHtml(r.morningCheckOut || '-')}</td>
+            <td class="py-3 px-3 text-center font-mono font-bold text-indigo-700">${escapeHtml(r.afternoonCheckIn || '-')}</td>
+            <td class="py-3 px-3 text-center font-mono font-bold text-blue-700">${escapeHtml(r.afternoonCheckOut || '-')}</td>
             <td class="py-3 px-3 text-center">${lateBadge}</td>
-            <td class="py-3 px-4 text-slate-500">${r.notes || '-'}</td>
+            <td class="py-3 px-4 text-slate-500">${escapeHtml(r.notes || '-')}</td>
+            <td class="py-3 px-3 text-center whitespace-nowrap">${actionHtml}</td>
           </tr>
         `;
       });
     }
 
+    function handleStaffCardEditClick() {
+      const staffId = document.getElementById('staffSelect').value;
+      if (!staffId) return;
+      const today = getTodayString();
+      requestAdminAction(() => {
+        const rec = appData.attendance.find(a => a.staffId === staffId && a.date === today);
+        if (rec) {
+          openEditAttendanceModal(rec.id);
+        } else {
+          openManualAttendanceModal(staffId, today);
+        }
+      });
+    }
+
+    function populateEditAttStaffSelect() {
+      const sel = document.getElementById('editAttStaffSelect');
+      sel.innerHTML = '';
+      appData.staff.forEach(s => {
+        sel.innerHTML += `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)} (${escapeHtml(s.id)})</option>`;
+      });
+    }
+
+    function openManualAttendanceModal(staffId = '', dateStr = '') {
+      populateEditAttStaffSelect();
+      const targetStaff = staffId || document.getElementById('staffSelect').value || (appData.staff[0]?.id || '');
+      const targetDate = dateStr || getTodayString();
+      document.getElementById('editAttStaffSelect').value = targetStaff;
+      document.getElementById('editAttDateInput').value = targetDate;
+      document.getElementById('editAttManualSelectors').classList.remove('hidden');
+      onManualAttTargetChanged();
+      document.getElementById('editAttendanceModal').classList.remove('hidden');
+    }
+
+    function onManualAttTargetChanged() {
+      const staffId = document.getElementById('editAttStaffSelect').value;
+      const dateStr = document.getElementById('editAttDateInput').value;
+      const staff = appData.staff.find(s => s.id === staffId) || { name: 'មិនស្គាល់' };
+      const existing = appData.attendance.find(a => a.staffId === staffId && a.date === dateStr);
+
+      if (existing) {
+        document.getElementById('editAttId').value = existing.id;
+        document.getElementById('editAttModalTitle').innerText = 'កែប្រែម៉ោងវត្តមាន (Admin)';
+        document.getElementById('editAttStaffLabel').innerText = `${staff.name} (${dateStr})`;
+        document.getElementById('editAttMorningIn').value = existing.morningCheckIn || '';
+        document.getElementById('editAttMorningOut').value = existing.morningCheckOut || '';
+        document.getElementById('editAttAfternoonIn').value = existing.afternoonCheckIn || '';
+        document.getElementById('editAttAfternoonOut').value = existing.afternoonCheckOut || '';
+        document.getElementById('editAttNotes').value = existing.notes || '';
+        document.getElementById('editAttDeleteBtn').classList.remove('hidden');
+      } else {
+        document.getElementById('editAttId').value = '';
+        document.getElementById('editAttModalTitle').innerText = 'បន្ថែម / កែវត្តមានដោយដៃ (Admin)';
+        document.getElementById('editAttStaffLabel').innerText = `${staff.name} (${dateStr}) — កំណត់ត្រាថ្មី`;
+        document.getElementById('editAttMorningIn').value = '';
+        document.getElementById('editAttMorningOut').value = '';
+        document.getElementById('editAttAfternoonIn').value = '';
+        document.getElementById('editAttAfternoonOut').value = '';
+        document.getElementById('editAttNotes').value = '';
+        document.getElementById('editAttDeleteBtn').classList.add('hidden');
+      }
+    }
+
+    function openEditAttendanceModal(attId) {
+      const rec = appData.attendance.find(a => a.id === attId);
+      if (!rec) return;
+      const staff = appData.staff.find(s => s.id === rec.staffId) || { name: 'មិនស្គាល់' };
+      document.getElementById('editAttManualSelectors').classList.add('hidden');
+      document.getElementById('editAttId').value = rec.id;
+      document.getElementById('editAttModalTitle').innerText = 'កែប្រែម៉ោងវត្តមាន (Admin)';
+      document.getElementById('editAttStaffLabel').innerText = `${staff.name} (${rec.date})`;
+      document.getElementById('editAttMorningIn').value = rec.morningCheckIn || '';
+      document.getElementById('editAttMorningOut').value = rec.morningCheckOut || '';
+      document.getElementById('editAttAfternoonIn').value = rec.afternoonCheckIn || '';
+      document.getElementById('editAttAfternoonOut').value = rec.afternoonCheckOut || '';
+      document.getElementById('editAttNotes').value = rec.notes || '';
+      document.getElementById('editAttDeleteBtn').classList.remove('hidden');
+      document.getElementById('editAttendanceModal').classList.remove('hidden');
+    }
+
+    function closeEditAttendanceModal() {
+      document.getElementById('editAttendanceModal').classList.add('hidden');
+    }
+
+    function handleSaveEditedAttendance(e) {
+      e.preventDefault();
+      if (!isAdminMode) {
+        showToast('សូមចូលគណនី Admin ជាមុនសិន!', 'error');
+        return;
+      }
+      const attId = document.getElementById('editAttId').value;
+      let rec = attId ? appData.attendance.find(a => a.id === attId) : null;
+
+      if (!rec) {
+        const staffId = document.getElementById('editAttStaffSelect').value;
+        const dateStr = document.getElementById('editAttDateInput').value;
+        if (!staffId || !dateStr) {
+          showToast('សូមជ្រើសរើសបុគ្គលិក និងកាលបរិច្ឆេទ!', 'error');
+          return;
+        }
+        rec = {
+          id: 'AT-' + Date.now(),
+          date: dateStr,
+          staffId,
+          morningCheckIn: null,
+          morningCheckOut: null,
+          morningLateMinutes: 0,
+          afternoonCheckIn: null,
+          afternoonCheckOut: null,
+          afternoonLateMinutes: 0,
+          status: 'On Time',
+          notes: ''
+        };
+        appData.attendance.unshift(rec);
+      }
+
+      const s = appData.settings || DEFAULT_SETTINGS;
+      const mIn = document.getElementById('editAttMorningIn').value.trim() || null;
+      const mOut = document.getElementById('editAttMorningOut').value.trim() || null;
+      const aIn = document.getElementById('editAttAfternoonIn').value.trim() || null;
+      const aOut = document.getElementById('editAttAfternoonOut').value.trim() || null;
+      const notes = document.getElementById('editAttNotes').value.trim();
+
+      rec.morningCheckIn = mIn && mIn.length === 5 ? mIn + ':00' : mIn;
+      rec.morningCheckOut = mOut && mOut.length === 5 ? mOut + ':00' : mOut;
+      rec.afternoonCheckIn = aIn && aIn.length === 5 ? aIn + ':00' : aIn;
+      rec.afternoonCheckOut = aOut && aOut.length === 5 ? aOut + ':00' : aOut;
+      rec.morningLateMinutes = rec.morningCheckIn ? calculateLate(rec.morningCheckIn, s.morningIn, s.morningLate) : 0;
+      rec.afternoonLateMinutes = rec.afternoonCheckIn ? calculateLate(rec.afternoonCheckIn, s.afternoonIn, s.afternoonLate) : 0;
+      rec.status = (rec.morningLateMinutes > 0 || rec.afternoonLateMinutes > 0) ? 'Late' : 'On Time';
+      rec.notes = notes;
+
+      if (!rec.morningCheckIn && !rec.morningCheckOut && !rec.afternoonCheckIn && !rec.afternoonCheckOut) {
+        appData.attendance = appData.attendance.filter(a => a.id !== rec.id);
+      }
+
+      saveData();
+      closeEditAttendanceModal();
+      onStaffSelected();
+      renderTodayAttendance();
+      if (!document.getElementById('section-monthly').classList.contains('hidden')) renderMonthlyReport();
+      showToast('Admin បានកែប្រែម៉ោងវត្តមានជោគជ័យ!', 'success');
+    }
+
+    function handleQuickSearchEnter() {
+      const val = (document.getElementById('staffQuickSearch')?.value || '').trim();
+      if (!val) return;
+      if (val.includes('staff=') || val.includes('kiosk=') || /^ST\d+$/i.test(val) || val.toUpperCase() === 'KIOSK') {
+        processScannedQrText(val);
+        return;
+      }
+      const q = val.toLowerCase();
+      const matches = appData.staff.filter(s =>
+        s.name.toLowerCase().includes(q) || s.id.toLowerCase().includes(q) || (s.subject || '').toLowerCase().includes(q)
+      );
+      if (matches.length >= 1) {
+        selectStaffById(matches[0].id);
+        showToast(`បានជ្រើសរើស ${matches[0].name}`, 'success');
+      }
+    }
+
+    function deleteCurrentEditingAttendance() {
+      const attId = document.getElementById('editAttId').value;
+      if (!attId) return;
+      closeEditAttendanceModal();
+      deleteAttendanceRecord(attId);
+    }
+
+    function deleteAttendanceRecord(attId) {
+      requestAdminAction(() => {
+        if (!confirm('តើអ្នកពិតជាចង់លុបកំណត់ត្រាវត្តមាននេះមែនទេ?')) return;
+        appData.attendance = appData.attendance.filter(a => a.id !== attId);
+        saveData();
+        onStaffSelected();
+        renderTodayAttendance();
+        showToast('បានលុបកំណត់ត្រាវត្តមានរួចរាល់!', 'success');
+      });
+    }
+
     // ==================== DETAILED MONTHLY REPORT ====================
+    function isLeaveInMonth(leave, monthStr) {
+      const monthStart = monthStr + '-01';
+      const [y, m] = monthStr.split('-').map(Number);
+      const lastDay = new Date(y, m, 0).getDate();
+      const monthEnd = `${monthStr}-${String(lastDay).padStart(2, '0')}`;
+      return leave.startDate <= monthEnd && leave.endDate >= monthStart;
+    }
+
+    function getFilteredMonthlyStaff() {
+      const statusFilter = document.getElementById('monthlyStatusFilter')?.value || 'All';
+      const search = (document.getElementById('monthlySearchInput')?.value || '').trim().toLowerCase();
+      return appData.staff.filter(s => {
+        if (statusFilter !== 'All' && (s.status || 'សកម្ម') !== statusFilter) return false;
+        if (search && !s.name.toLowerCase().includes(search) && !(s.subject || '').toLowerCase().includes(search)) return false;
+        return true;
+      });
+    }
+
     function renderMonthlyReport() {
       const monthStr = document.getElementById('monthlyReportPicker').value;
       if (!monthStr) return;
 
       const [year, month] = monthStr.split('-');
       const monthsKm = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'];
-      document.getElementById('monthlyReportTitle').innerText = `សម្រាប់ ខែ${monthsKm[parseInt(month) - 1]} ឆ្នាំ${year}`;
+      document.getElementById('monthlyReportTitle').innerText = `សម្រាប់ ខែ${monthsKm[parseInt(month, 10) - 1]} ឆ្នាំ${year}`;
 
       updateReportConfigDisplay();
 
@@ -1501,10 +2749,17 @@
         appData.attendance.filter(a => a.date.startsWith(monthStr)).map(a => a.date)
       )).sort();
 
+      const filteredStaff = getFilteredMonthlyStaff();
       const tbody = document.getElementById('monthlyTableBody');
       tbody.innerHTML = '';
 
-      appData.staff.forEach((s, idx) => {
+      let sumPresentDays = 0;
+      let sumExpectedDays = 0;
+      let sumLateCount = 0;
+      let sumAbsentDays = 0;
+
+      filteredStaff.forEach((s, idx) => {
+        const sStatus = s.status || 'សកម្ម';
         const staffRecs = appData.attendance.filter(a => a.staffId === s.id && a.date.startsWith(monthStr));
         const attendedDates = staffRecs.map(r => r.date);
         const daysPresent = staffRecs.length;
@@ -1525,7 +2780,7 @@
           }
         });
 
-        const staffLeaves = appData.leaves.filter(l => l.staffId === s.id && l.status === 'Approved' && (l.startDate.startsWith(monthStr) || l.endDate.startsWith(monthStr)));
+        const staffLeaves = appData.leaves.filter(l => l.staffId === s.id && l.status === 'Approved' && isLeaveInMonth(l, monthStr));
         const leaveEntries = staffLeaves.map(l => {
           if (l.startDate === l.endDate) {
             return `ថ្ងៃ ${formatShortDate(l.startDate)} (${l.type})`;
@@ -1534,38 +2789,45 @@
         });
 
         const absentDates = [];
-        schoolWorkingDates.forEach(d => {
-          const hasAttended = attendedDates.includes(d);
-          const hasLeave = staffLeaves.some(l => d >= l.startDate && d <= l.endDate);
-          if (!hasAttended && !hasLeave) {
-            absentDates.push(`ថ្ងៃ ${formatShortDate(d)}`);
-          }
-        });
+        if (sStatus === 'សកម្ម') {
+          schoolWorkingDates.forEach(d => {
+            const hasAttended = attendedDates.includes(d);
+            const hasLeave = staffLeaves.some(l => d >= l.startDate && d <= l.endDate);
+            if (!hasAttended && !hasLeave) {
+              absentDates.push(`ថ្ងៃ ${formatShortDate(d)}`);
+            }
+          });
+          sumPresentDays += daysPresent;
+          sumExpectedDays += schoolWorkingDates.length;
+          sumAbsentDays += absentDates.length;
+        }
 
         const totalLateCount = morningLateEntries.length + afternoonLateEntries.length;
         const totalLateMins = totalMorningLateMins + totalAfternoonLateMins;
+        sumLateCount += totalLateCount;
 
         const morningLateHtml = morningLateEntries.length > 0
-          ? morningLateEntries.map(e => `<span class="inline-block px-1.5 py-0.5 m-0.5 bg-amber-100 text-amber-950 rounded-md font-medium border border-amber-200">${e}</span>`).join(' ')
+          ? morningLateEntries.map(e => `<span class="inline-block px-1.5 py-0.5 m-0.5 bg-amber-100 text-amber-950 rounded-md font-medium border border-amber-200">${escapeHtml(e)}</span>`).join(' ')
           : '<span class="text-slate-400">គ្មាន</span>';
 
         const afternoonLateHtml = afternoonLateEntries.length > 0
-          ? afternoonLateEntries.map(e => `<span class="inline-block px-1.5 py-0.5 m-0.5 bg-orange-100 text-orange-950 rounded-md font-medium border border-orange-200">${e}</span>`).join(' ')
+          ? afternoonLateEntries.map(e => `<span class="inline-block px-1.5 py-0.5 m-0.5 bg-orange-100 text-orange-950 rounded-md font-medium border border-orange-200">${escapeHtml(e)}</span>`).join(' ')
           : '<span class="text-slate-400">គ្មាន</span>';
 
         const leaveHtml = leaveEntries.length > 0
-          ? leaveEntries.map(e => `<span class="inline-block px-1.5 py-0.5 m-0.5 bg-blue-100 text-blue-950 rounded-md font-medium border border-blue-200">${e}</span>`).join(' ')
+          ? leaveEntries.map(e => `<span class="inline-block px-1.5 py-0.5 m-0.5 bg-blue-100 text-blue-950 rounded-md font-medium border border-blue-200">${escapeHtml(e)}</span>`).join(' ')
           : '<span class="text-slate-400">គ្មាន</span>';
 
-        const absentHtml = absentDates.length > 0
-          ? absentDates.map(e => `<span class="inline-block px-1.5 py-0.5 m-0.5 bg-rose-100 text-rose-950 rounded-md font-bold border border-rose-300">${e}</span>`).join(' ')
-          : '<span class="text-emerald-600 font-bold">គ្មាន</span>';
+        const absentHtml = sStatus !== 'សកម្ម'
+          ? `<span class="text-slate-400 italic">${escapeHtml(sStatus)}</span>`
+          : (absentDates.length > 0
+              ? absentDates.map(e => `<span class="inline-block px-1.5 py-0.5 m-0.5 bg-rose-100 text-rose-950 rounded-md font-bold border border-rose-300">${escapeHtml(e)}</span>`).join(' ')
+              : '<span class="text-emerald-600 font-bold">គ្មាន</span>');
 
         const totalLateSummaryHtml = totalLateCount > 0
           ? `<div class="font-bold text-rose-800">${totalLateCount} ដង</div><div class="text-[10px] font-semibold text-slate-600">${formatMinutes(totalLateMins)}</div>`
           : '<span class="text-emerald-600 font-bold">០</span>';
 
-        const sStatus = s.status || 'សកម្ម';
         let sBadgeClass = 'bg-emerald-100 text-emerald-800 border-emerald-300';
         if (sStatus === 'ព្យួរ') sBadgeClass = 'bg-amber-100 text-amber-800 border-amber-300';
         if (sStatus === 'ឈប់') sBadgeClass = 'bg-rose-100 text-rose-800 border-rose-300';
@@ -1573,13 +2835,13 @@
         tbody.innerHTML += `
           <tr class="hover:bg-slate-50 transition border-b border-slate-300">
             <td class="py-2.5 px-2 text-center border border-slate-300 font-bold">${idx + 1}</td>
-            <td class="py-2.5 px-3 font-bold text-slate-900 border border-slate-300 whitespace-nowrap">${s.name}</td>
+            <td class="py-2.5 px-3 font-bold text-slate-900 border border-slate-300 whitespace-nowrap">${escapeHtml(s.name)}</td>
             <td class="py-2.5 px-2.5 border border-slate-300">
-              <div class="font-bold text-slate-800">${s.role}</div>
-              <div class="text-[11px] text-blue-700 font-medium">${s.subject || '-'}</div>
+              <div class="font-bold text-slate-800">${escapeHtml(s.role)}</div>
+              <div class="text-[11px] text-blue-700 font-medium">${escapeHtml(s.subject || '-')}</div>
             </td>
             <td class="py-2.5 px-2 border border-slate-300 text-center">
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${sBadgeClass}">${sStatus}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${sBadgeClass}">${escapeHtml(sStatus)}</span>
             </td>
             <td class="py-2.5 px-2 text-center font-bold border border-slate-300 font-mono">${daysPresent}</td>
             <td class="py-2.5 px-3 border border-slate-300 bg-amber-50/40">${morningLateHtml}</td>
@@ -1590,6 +2852,21 @@
           </tr>
         `;
       });
+
+      if (filteredStaff.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="10" class="text-center py-8 text-slate-400">គ្មានទិន្នន័យបុគ្គលិកត្រូវគ្នាទេ</td></tr>';
+      }
+
+      document.getElementById('mKpiWorkingDays').innerText = `${schoolWorkingDates.length} ថ្ងៃ`;
+      const rate = sumExpectedDays > 0 ? Math.round((sumPresentDays / sumExpectedDays) * 100) : 0;
+      document.getElementById('mKpiAttendanceRate').innerText = `${rate}%`;
+      document.getElementById('mKpiTotalLate').innerText = `${sumLateCount} ដង`;
+      document.getElementById('mKpiTotalAbsent').innerText = `${sumAbsentDays} ថ្ងៃ`;
+    }
+
+    function csvEscape(val) {
+      const s = String(val ?? '').replace(/"/g, '""');
+      return `"${s}"`;
     }
 
     function generateMonthlyCSVContent() {
@@ -1600,7 +2877,8 @@
 
       let csv = '\uFEFFល.រ,ឈ្មោះគ្រូ/បុគ្គលិក,តួនាទី,មុខវិជ្ជា/សៀវភៅ,ស្ថានភាព,វត្តមាន(ថ្ងៃ),កាលបរិច្ឆេទមកយឺតព្រឹក,កាលបរិច្ឆេទមកយឺតរសៀល,កាលបរិច្ឆេទសុំច្បាប់,កាលបរិច្ឆេទអវត្តមាន,សរុបយឺត(ដង),រយៈពេលយឺតសរុប\n';
 
-      appData.staff.forEach((s, idx) => {
+      getFilteredMonthlyStaff().forEach((s, idx) => {
+        const sStatus = s.status || 'សកម្ម';
         const staffRecs = appData.attendance.filter(a => a.staffId === s.id && a.date.startsWith(monthStr));
         const attendedDates = staffRecs.map(r => r.date);
         const daysPresent = staffRecs.length;
@@ -1621,20 +2899,35 @@
           }
         });
 
-        const staffLeaves = appData.leaves.filter(l => l.staffId === s.id && l.status === 'Approved' && (l.startDate.startsWith(monthStr) || l.endDate.startsWith(monthStr)));
+        const staffLeaves = appData.leaves.filter(l => l.staffId === s.id && l.status === 'Approved' && isLeaveInMonth(l, monthStr));
         const lEntries = staffLeaves.map(l => `${l.startDate} to ${l.endDate} (${l.type})`);
 
         const absentDates = [];
-        schoolWorkingDates.forEach(d => {
-          const hasAttended = attendedDates.includes(d);
-          const hasLeave = staffLeaves.some(l => d >= l.startDate && d <= l.endDate);
-          if (!hasAttended && !hasLeave) absentDates.push(d);
-        });
+        if (sStatus === 'សកម្ម') {
+          schoolWorkingDates.forEach(d => {
+            const hasAttended = attendedDates.includes(d);
+            const hasLeave = staffLeaves.some(l => d >= l.startDate && d <= l.endDate);
+            if (!hasAttended && !hasLeave) absentDates.push(d);
+          });
+        }
 
         const totalCount = mEntries.length + aEntries.length;
         const totalMins = mMins + aMins;
 
-        csv += `"${idx + 1}","${s.name}","${s.role}","${s.subject || ''}","${s.status || 'សកម្ម'}","${daysPresent}","${mEntries.join('; ')}","${aEntries.join('; ')}","${lEntries.join('; ')}","${absentDates.join('; ')}","${totalCount}","${formatMinutes(totalMins)}"\n`;
+        csv += [
+          idx + 1,
+          s.name,
+          s.role,
+          s.subject || '',
+          sStatus,
+          daysPresent,
+          mEntries.join('; '),
+          aEntries.join('; '),
+          lEntries.join('; '),
+          absentDates.join('; '),
+          totalCount,
+          formatMinutes(totalMins)
+        ].map(csvEscape).join(',') + '\n';
       });
       return csv;
     }
@@ -1700,6 +2993,23 @@
       showToast('កំពុងបើក Google Drive... សូមទម្លាក់ (Drag & Drop) ឯកសារដែលទើប Download ចូល!', 'success');
     }
 
+    function openAppsScriptModal() {
+      document.getElementById('appsScriptModal').classList.remove('hidden');
+    }
+
+    function closeAppsScriptModal() {
+      document.getElementById('appsScriptModal').classList.add('hidden');
+    }
+
+    function copyAppsScriptCode() {
+      const code = document.getElementById('appsScriptCodeBlock').innerText;
+      navigator.clipboard.writeText(code).then(() => {
+        showToast('បានចម្លងកូដ Apps Script ជោគជ័យ!', 'success');
+      }).catch(() => {
+        showToast('មិនអាចចម្លងស្វ័យប្រវត្តិបានទេ សូម Select និង Copy ដោយដៃ!', 'error');
+      });
+    }
+
     function handleSaveGoogleDrive(e) {
       e.preventDefault();
       appData.googleDrive = {
@@ -1720,6 +3030,14 @@
       renderStaffListTable();
     }
 
+    function fillTodayKhmerDate() {
+      const now = new Date();
+      const monthsKm = ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'];
+      const khDigits = d => String(d).replace(/\d/g, n => '០១២៣៤៥៦៧៨៩'[n]);
+      document.getElementById('cfgLocationDateText').value =
+        `រាជធានីភ្នំពេញ, ថ្ងៃទី ${khDigits(String(now.getDate()).padStart(2, '0'))} ខែ${monthsKm[now.getMonth()]} ឆ្នាំ${khDigits(now.getFullYear())}`;
+    }
+
     function handleSaveReportConfig(e) {
       e.preventDefault();
       appData.reportConfig = {
@@ -1730,6 +3048,7 @@
         locationDateText: document.getElementById('cfgLocationDateText').value.trim(),
         preparerTitle: document.getElementById('cfgPreparerTitle').value.trim(),
         preparerName: document.getElementById('cfgPreparerName').value.trim(),
+        approverNote: document.getElementById('cfgApproverNote').value.trim(),
         approverTitle: document.getElementById('cfgApproverTitle').value.trim(),
         approverName: document.getElementById('cfgApproverName').value.trim()
       };
@@ -1755,9 +3074,23 @@
 
     function renderStaffListTable() {
       const tbody = document.getElementById('staffListTable');
+      const query = (document.getElementById('adminStaffSearch')?.value || '').trim().toLowerCase();
       tbody.innerHTML = '';
 
-      appData.staff.forEach(s => {
+      const list = appData.staff.filter(s =>
+        !query ||
+        s.name.toLowerCase().includes(query) ||
+        (s.role || '').toLowerCase().includes(query) ||
+        (s.subject || '').toLowerCase().includes(query) ||
+        (s.id || '').toLowerCase().includes(query)
+      );
+
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" class="text-center py-8 text-slate-400">មិនមានបុគ្គលិកនៅក្នុងបញ្ជីទេ</td></tr>';
+        return;
+      }
+
+      list.forEach(s => {
         const sStatus = s.status || 'សកម្ម';
         let sBadgeClass = 'bg-emerald-100 text-emerald-800 border-emerald-300';
         if (sStatus === 'ព្យួរ') sBadgeClass = 'bg-amber-100 text-amber-800 border-amber-300';
@@ -1765,29 +3098,41 @@
 
         tbody.innerHTML += `
           <tr class="hover:bg-slate-50 transition">
-            <td class="py-3 px-3 font-mono font-bold text-slate-500 text-xs">${s.id}</td>
-            <td class="py-3 px-3 font-bold text-slate-900">${s.name}</td>
-            <td class="py-3 px-2 text-xs text-slate-600">${s.gender}</td>
-            <td class="py-3 px-3 font-mono text-xs text-slate-600">${s.phone || '-'}</td>
-            <td class="py-3 px-3 font-bold text-slate-800 text-xs">${s.role}</td>
-            <td class="py-3 px-4 font-semibold text-indigo-700 text-xs">${s.subject || '<span class="text-slate-400 font-normal">មិនទាន់កំណត់</span>'}</td>
+            <td class="py-3 px-3 font-mono font-bold text-slate-500 text-xs">${escapeHtml(s.id)}</td>
+            <td class="py-3 px-3 font-bold text-slate-900">${escapeHtml(s.name)}</td>
+            <td class="py-3 px-2 text-xs text-slate-600">${escapeHtml(s.gender)}</td>
+            <td class="py-3 px-3 font-mono text-xs text-slate-600">${escapeHtml(s.phone || '-')}</td>
+            <td class="py-3 px-3 font-bold text-slate-800 text-xs">${escapeHtml(s.role)}</td>
+            <td class="py-3 px-4 font-semibold text-indigo-700 text-xs">${s.subject ? escapeHtml(s.subject) : '<span class="text-slate-400 font-normal">មិនទាន់កំណត់</span>'}</td>
             <td class="py-3 px-3 text-xs">
-              <span class="px-2.5 py-0.5 bg-slate-100 text-slate-700 rounded-md font-semibold">${s.shift}</span>
+              <span class="px-2.5 py-0.5 bg-slate-100 text-slate-700 rounded-md font-semibold">${escapeHtml(s.shift)}</span>
             </td>
             <td class="py-3 px-3 text-center text-xs">
-              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${sBadgeClass}">${sStatus}</span>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${sBadgeClass}">${escapeHtml(sStatus)}</span>
             </td>
-            <td class="py-3 px-3 text-center">
-              <button onclick="openStaffModal('edit', '${s.id}')" class="btn-action text-indigo-600 hover:text-indigo-800 font-bold text-xs px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 rounded-lg mr-1">
+            <td class="py-3 px-3 text-center whitespace-nowrap">
+              <button onclick="openStaffModal('edit', '${escapeHtml(s.id)}')" class="btn-action text-indigo-600 hover:text-indigo-800 font-bold text-xs px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 rounded-lg mr-1">
                 <i class="fa-solid fa-pen-to-square mr-1"></i> កែប្រែ
               </button>
-              <button onclick="handleDeleteStaff('${s.id}')" class="btn-action text-rose-600 hover:text-rose-800 font-bold text-xs px-2.5 py-1 bg-rose-50 hover:bg-rose-100 rounded-lg">
+              <button onclick="handleDeleteStaff('${escapeHtml(s.id)}')" class="btn-action text-rose-600 hover:text-rose-800 font-bold text-xs px-2.5 py-1 bg-rose-50 hover:bg-rose-100 rounded-lg">
                 <i class="fa-solid fa-trash-can mr-1"></i> លុប
               </button>
             </td>
           </tr>
         `;
       });
+    }
+
+    function generateNextStaffId() {
+      let maxNum = 0;
+      appData.staff.forEach(s => {
+        const m = String(s.id || '').match(/^ST(\d+)$/);
+        if (m) {
+          const num = parseInt(m[1], 10);
+          if (num > maxNum) maxNum = num;
+        }
+      });
+      return 'ST' + String(maxNum + 1).padStart(3, '0');
     }
 
     function openStaffModal(mode, staffId = null) {
@@ -1798,7 +3143,7 @@
       if (mode === 'edit') {
         const staff = appData.staff.find(s => s.id === staffId);
         if (!staff) return;
-        title.innerHTML = 'កែប្រែព័ត៌មានគ្រូ';
+        title.innerText = 'កែប្រែព័ត៌មានគ្រូ';
         idInput.value = staff.id;
         document.getElementById('modalStaffName').value = staff.name;
         document.getElementById('modalStaffGender').value = staff.gender;
@@ -1808,7 +3153,7 @@
         document.getElementById('modalStaffSubject').value = staff.subject || '';
         document.getElementById('modalStaffStatus').value = staff.status || 'សកម្ម';
       } else {
-        title.innerHTML = 'បន្ថែមគ្រូថ្មី';
+        title.innerText = 'បន្ថែមគ្រូថ្មី';
         idInput.value = '';
         document.getElementById('modalStaffName').value = '';
         document.getElementById('modalStaffGender').value = 'ស្រី';
@@ -1850,7 +3195,7 @@
           showToast(`បានកែប្រែព័ត៌មានលោកគ្រូ/អ្នកគ្រូ ${name} ជោគជ័យ!`, 'success');
         }
       } else {
-        const newId = 'ST' + String(appData.staff.length + 1).padStart(3, '0');
+        const newId = generateNextStaffId();
         appData.staff.push({ id: newId, name, gender, phone, role, shift, subject, status });
         showToast(`បានបញ្ចូលលោកគ្រូ/អ្នកគ្រូ ${name} ជោគជ័យ!`, 'success');
       }
@@ -1874,7 +3219,87 @@
       }
     }
 
+    // ==================== BACKUP & RESTORE ====================
+    function exportFullBackup() {
+      const dataStr = JSON.stringify(appData, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `school_attendance_backup_${getTodayString()}.json`;
+      link.click();
+      showToast('បានទាញយកទិន្នន័យបម្រុង (.json) ជោគជ័យ!', 'success');
+    }
+
+    function importFullBackup(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const parsed = JSON.parse(evt.target.result);
+          if (!Array.isArray(parsed.staff) || !Array.isArray(parsed.attendance)) {
+            showToast('ទម្រង់ឯកសារ .json មិនត្រឹមត្រូវទេ!', 'error');
+            return;
+          }
+          if (confirm('តើអ្នកពិតជាចង់ជំនួសទិន្នន័យបច្ចុប្បន្នដោយទិន្នន័យពីឯកសារនេះមែនទេ?')) {
+            appData = parsed;
+            normalizeData();
+            saveData();
+            initUI();
+            renderAdminSettings();
+            showToast('បានស្ដារទិន្នន័យពីឯកសារជោគជ័យ!', 'success');
+          }
+        } catch (err) {
+          showToast('មិនអាចអានឯកសារ .json បានទេ!', 'error');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function loadDemoDataConfirm() {
+      if (confirm('តើអ្នកចង់ផ្ទុកទិន្នន័យគំរូឡើងវិញទេ? ទិន្នន័យបច្ចុប្បន្ននឹងត្រូវជំនួស។')) {
+        appData = createDemoData();
+        saveData();
+        initUI();
+        renderAdminSettings();
+        showToast('បានផ្ទុកទិន្នន័យសាកល្បងរួចរាល់!', 'success');
+      }
+    }
+
     // ==================== LEAVES LOGIC ====================
+    function updateLeaveDaysPreview() {
+      const s = document.getElementById('leaveStartDate').value;
+      const e = document.getElementById('leaveEndDate').value;
+      const preview = document.getElementById('leaveDaysPreview');
+      if (!s || !e) {
+        preview.innerText = '0 ថ្ងៃ';
+        return;
+      }
+      const days = countDaysInclusive(s, e);
+      if (days <= 0) {
+        preview.innerText = 'ថ្ងៃមិនត្រឹមត្រូវ';
+        preview.className = 'font-extrabold text-rose-600 font-mono text-sm';
+      } else {
+        preview.innerText = `${days} ថ្ងៃ`;
+        preview.className = 'font-extrabold text-indigo-700 font-mono text-sm';
+      }
+    }
+
+    function setLeaveFilter(status) {
+      currentLeaveFilter = status;
+      document.querySelectorAll('.leave-filter-btn').forEach(btn => {
+        btn.classList.remove('bg-indigo-600', 'text-white');
+        btn.classList.add('bg-slate-100', 'text-slate-600');
+      });
+      const activeBtn = document.getElementById(`leaveFilter-${status}`);
+      if (activeBtn) {
+        activeBtn.classList.add('bg-indigo-600', 'text-white');
+        activeBtn.classList.remove('bg-slate-100', 'text-slate-600');
+      }
+      renderLeavesList();
+    }
+
     function handleLeaveSubmit(e) {
       e.preventDefault();
       const staffId = document.getElementById('leaveStaffSelect').value;
@@ -1882,6 +3307,11 @@
       const startDate = document.getElementById('leaveStartDate').value;
       const endDate = document.getElementById('leaveEndDate').value;
       const reason = document.getElementById('leaveReason').value.trim();
+
+      if (endDate < startDate) {
+        showToast('កាលបរិច្ឆេទបញ្ចប់មិនអាចតូចជាងកាលបរិច្ឆេទចាប់ផ្តើមបានទេ!', 'error');
+        return;
+      }
 
       const newLeave = {
         id: 'LV-' + Date.now(),
@@ -1897,6 +3327,9 @@
       saveData();
       showToast('បានដាក់សំណើសុំច្បាប់ជោគជ័យ! រង់ចាំការអនុម័ត', 'success');
       document.getElementById('leaveForm').reset();
+      document.getElementById('leaveStartDate').value = getTodayString();
+      document.getElementById('leaveEndDate').value = getTodayString();
+      updateLeaveDaysPreview();
       renderLeavesList();
     }
 
@@ -1904,52 +3337,385 @@
       const tbody = document.getElementById('leavesTable');
       tbody.innerHTML = '';
 
-      if (appData.leaves.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" class="text-center py-8 text-slate-400 font-medium">គ្មានសំណើសុំច្បាប់នៅឡើយទេ</td></tr>';
+      const filtered = appData.leaves.filter(l => currentLeaveFilter === 'All' || l.status === currentLeaveFilter);
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center py-8 text-slate-400 font-medium">គ្មានសំណើសុំច្បាប់នៅឡើយទេ</td></tr>';
         return;
       }
 
-      appData.leaves.forEach(l => {
+      filtered.forEach(l => {
         const staff = appData.staff.find(s => s.id === l.staffId) || { name: 'មិនស្គាល់' };
+        const days = countDaysInclusive(l.startDate, l.endDate);
         let statusBadge = '';
         let actionButtons = '';
 
         if (l.status === 'Approved') {
           statusBadge = '<span class="px-2.5 py-1 bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-full font-bold">អនុម័តហើយ</span>';
+          actionButtons = `
+            <button onclick="deleteLeaveRequest('${escapeHtml(l.id)}')" title="លុបសំណើ" class="btn-action text-xs bg-rose-50 hover:bg-rose-100 text-rose-600 px-2.5 py-1 rounded-lg font-bold">
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          `;
         } else if (l.status === 'Rejected') {
           statusBadge = '<span class="px-2.5 py-1 bg-rose-100 text-rose-800 border border-rose-300 rounded-full font-bold">បដិសេធ</span>';
+          actionButtons = `
+            <button onclick="deleteLeaveRequest('${escapeHtml(l.id)}')" title="លុបសំណើ" class="btn-action text-xs bg-rose-50 hover:bg-rose-100 text-rose-600 px-2.5 py-1 rounded-lg font-bold">
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          `;
         } else {
           statusBadge = '<span class="px-2.5 py-1 bg-amber-100 text-amber-800 border border-amber-300 rounded-full font-bold">រង់ចាំពិនិត្យ</span>';
           actionButtons = `
-            <button onclick="updateLeaveStatus('${l.id}', 'Approved')" class="btn-action text-xs bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg mr-1 font-bold">អនុម័ត</button>
-            <button onclick="updateLeaveStatus('${l.id}', 'Rejected')" class="btn-action text-xs bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1 rounded-lg font-bold">បដិសេធ</button>
+            <button onclick="updateLeaveStatus('${escapeHtml(l.id)}', 'Approved')" class="btn-action text-xs bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg mr-1 font-bold">អនុម័ត</button>
+            <button onclick="updateLeaveStatus('${escapeHtml(l.id)}', 'Rejected')" class="btn-action text-xs bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1 rounded-lg mr-1 font-bold">បដិសេធ</button>
+            <button onclick="deleteLeaveRequest('${escapeHtml(l.id)}')" title="លុប" class="btn-action text-xs bg-slate-100 hover:bg-slate-200 text-slate-600 px-2 py-1 rounded-lg font-bold"><i class="fa-solid fa-trash-can"></i></button>
           `;
         }
 
         tbody.innerHTML += `
           <tr class="hover:bg-slate-50 transition">
-            <td class="py-3 px-4 font-bold text-slate-900">${staff.name}</td>
-            <td class="py-3 px-4 font-semibold text-slate-700">${l.type}</td>
-            <td class="py-3 px-4 text-xs font-mono font-semibold">${formatShortDate(l.startDate)} ដល់ ${formatShortDate(l.endDate)}</td>
-            <td class="py-3 px-4 text-xs text-slate-600">${l.reason}</td>
+            <td class="py-3 px-4 font-bold text-slate-900">${escapeHtml(staff.name)}</td>
+            <td class="py-3 px-4 font-semibold text-slate-700">${escapeHtml(l.type)}</td>
+            <td class="py-3 px-4 text-xs font-mono font-semibold">${escapeHtml(formatShortDate(l.startDate))} ដល់ ${escapeHtml(formatShortDate(l.endDate))}</td>
+            <td class="py-3 px-3 text-center font-mono font-bold text-indigo-700">${days} ថ្ងៃ</td>
+            <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(l.reason)}</td>
             <td class="py-3 px-3 text-center">${statusBadge}</td>
-            <td class="py-3 px-4 text-center">${actionButtons || '-'}</td>
+            <td class="py-3 px-4 text-center whitespace-nowrap">${actionButtons}</td>
           </tr>
         `;
       });
     }
 
     function updateLeaveStatus(leaveId, status) {
-      const leave = appData.leaves.find(l => l.id === leaveId);
-      if (leave) {
-        leave.status = status;
+      requestAdminAction(() => {
+        const leave = appData.leaves.find(l => l.id === leaveId);
+        if (leave) {
+          leave.status = status;
+          saveData();
+          showToast(status === 'Approved' ? 'បានអនុម័តសំណើសុំច្បាប់!' : 'បានបដិសេធសំណើសុំច្បាប់!', 'success');
+          renderLeavesList();
+        }
+      });
+    }
+
+    function deleteLeaveRequest(leaveId) {
+      requestAdminAction(() => {
+        if (!confirm('តើអ្នកពិតជាចង់លុបសំណើសុំច្បាប់នេះមែនទេ?')) return;
+        appData.leaves = appData.leaves.filter(l => l.id !== leaveId);
         saveData();
-        showToast(status === 'Approved' ? 'បានអនុម័តសំណើសុំច្បាប់!' : 'បានបដិសេធសំណើសុំច្បាប់!', 'success');
         renderLeavesList();
+        showToast('បានលុបសំណើសុំច្បាប់រួចរាល់!', 'success');
+      });
+    }
+
+    // ==================== QR CODE GENERATOR & CAMERA SCANNER ====================
+    function buildQrPayload(type, staffId = '') {
+      const baseUrlInput = (document.getElementById('cfgQrBaseUrl')?.value || '').trim();
+      const mode = document.getElementById('cfgQrPayloadMode')?.value || 'url';
+      const cleanBase = baseUrlInput || getDefaultQrBaseUrl();
+
+      if (mode === 'url' && cleanBase) {
+        const sep = cleanBase.includes('?') ? '&' : '?';
+        return type === 'kiosk' ? `${cleanBase}${sep}kiosk=1` : `${cleanBase}${sep}staff=${encodeURIComponent(staffId)}`;
+      }
+      return type === 'kiosk' ? 'KIOSK' : staffId;
+    }
+
+    function drawQrIntoElement(containerEl, text, size = 160) {
+      if (!containerEl) return;
+      containerEl.innerHTML = '';
+      if (typeof QRCode === 'undefined') {
+        containerEl.innerHTML = `<div class="p-4 text-[10px] font-mono text-slate-500 border border-dashed border-slate-300 rounded-xl">${escapeHtml(text)}</div>`;
+        return;
+      }
+      new QRCode(containerEl, {
+        text: text,
+        width: size,
+        height: size,
+        colorDark: '#0f172a',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    }
+
+    function renderQrCenter() {
+      const baseInput = document.getElementById('cfgQrBaseUrl');
+      const modeSelect = document.getElementById('cfgQrPayloadMode');
+      const fileNotice = document.getElementById('qrFileProtocolNotice');
+
+      if (window.location.protocol === 'file:' && !baseInput.value.trim()) {
+        fileNotice.classList.remove('hidden');
+      } else {
+        fileNotice.classList.add('hidden');
+      }
+
+      appData.qrConfig = {
+        baseUrl: baseInput.value.trim(),
+        payloadMode: modeSelect.value
+      };
+      localStorage.setItem('school_attendance_data', JSON.stringify(appData));
+
+      const schoolName = (appData.reportConfig && appData.reportConfig.schoolName) || 'សាលារៀនយើង';
+      document.getElementById('qrGateSchoolTitle').innerText = `${schoolName} — ស្កេនចុះវត្តមាន`;
+
+      const gatePayload = buildQrPayload('kiosk');
+      document.getElementById('qrGatePayloadText').innerText = gatePayload;
+      drawQrIntoElement(document.getElementById('gateQrBox'), gatePayload, 190);
+
+      renderStaffQrCards();
+    }
+
+    function renderStaffQrCards() {
+      const grid = document.getElementById('staffQrCardsGrid');
+      const search = (document.getElementById('qrCardSearch')?.value || '').trim().toLowerCase();
+      const statusFilter = document.getElementById('qrCardStatusFilter')?.value || 'សកម្ម';
+      const schoolName = (appData.reportConfig && appData.reportConfig.schoolName) || 'សាលារៀនយើង';
+
+      const list = appData.staff.filter(s => {
+        if (statusFilter !== 'All' && (s.status || 'សកម្ម') !== statusFilter) return false;
+        if (search && !s.name.toLowerCase().includes(search) && !s.id.toLowerCase().includes(search) && !(s.subject || '').toLowerCase().includes(search)) return false;
+        return true;
+      });
+
+      if (list.length === 0) {
+        grid.innerHTML = '<div class="col-span-full text-center py-8 text-xs text-slate-400">គ្មានបុគ្គលិកត្រូវគ្នាទេ</div>';
+        return;
+      }
+
+      grid.innerHTML = list.map(s => {
+        const payload = buildQrPayload('staff', s.id);
+        const boxId = `qr-box-${s.id}`;
+        return `
+          <div class="qr-card-item bg-gradient-to-b from-slate-50 to-white border-2 border-slate-200 rounded-3xl p-4 flex flex-col items-center text-center space-y-2.5 shadow-sm">
+            <div class="w-full pb-2 border-b border-slate-200 flex items-center justify-between text-[10px] font-bold text-indigo-700">
+              <span class="truncate">${escapeHtml(schoolName)}</span>
+              <span class="font-mono bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-200">${escapeHtml(s.id)}</span>
+            </div>
+            <div id="${escapeHtml(boxId)}" class="bg-white p-2.5 rounded-2xl border border-slate-100 shadow-xs"></div>
+            <div>
+              <h4 class="text-sm font-bold text-slate-900">${escapeHtml(s.name)}</h4>
+              <p class="text-[11px] font-semibold text-slate-600">${escapeHtml(s.role)} • ${escapeHtml(s.shift)}</p>
+              <p class="text-[10px] text-indigo-600 font-medium mt-0.5">${escapeHtml(s.subject || '-')}</p>
+            </div>
+            <p class="text-[9px] font-mono text-slate-400 break-all line-clamp-1">${escapeHtml(payload)}</p>
+            <div class="flex items-center gap-1.5 pt-1 w-full no-print">
+              <button onclick="downloadQrCanvas('${escapeHtml(boxId)}', 'QR_${escapeHtml(s.id)}_${escapeHtml(s.name)}.png')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold py-1.5 px-2.5 rounded-xl transition">
+                <i class="fa-solid fa-download mr-1"></i> PNG
+              </button>
+              <button onclick="simulateScanPayload('${escapeHtml(payload)}')" class="flex-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold py-1.5 px-2.5 rounded-xl transition">
+                <i class="fa-solid fa-vial mr-1"></i> សាកស្កេន
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      list.forEach(s => {
+        const boxEl = document.getElementById(`qr-box-${s.id}`);
+        drawQrIntoElement(boxEl, buildQrPayload('staff', s.id), 140);
+      });
+    }
+
+    function downloadQrCanvas(containerId, fileName) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      const canvas = container.querySelector('canvas');
+      const img = container.querySelector('img');
+      const dataUrl = canvas ? canvas.toDataURL('image/png') : (img ? img.src : null);
+      if (!dataUrl) {
+        showToast('មិនអាចទាញយករូបភាព QR បានទេ!', 'error');
+        return;
+      }
+      const link = document.createElement('a');
+      link.href = dataUrl;
+      link.download = fileName;
+      link.click();
+      showToast('បានទាញយករូបភាព QR ជោគជ័យ!', 'success');
+    }
+
+    function printQrSection(mode) {
+      document.body.classList.add('print-qr-mode');
+      if (mode === 'gate') document.body.classList.add('print-qr-gate-only');
+      if (mode === 'cards') document.body.classList.add('print-qr-cards-only');
+
+      const cleanup = () => {
+        document.body.classList.remove('print-qr-mode', 'print-qr-gate-only', 'print-qr-cards-only');
+        window.removeEventListener('afterprint', cleanup);
+      };
+      window.addEventListener('afterprint', cleanup);
+      window.print();
+      setTimeout(cleanup, 1000);
+    }
+
+    function simulateScanPayload(payload) {
+      switchTab('checkin');
+      processScannedQrText(payload);
+    }
+
+    async function openQrScanner() {
+      document.getElementById('qrScannerModal').classList.remove('hidden');
+      document.getElementById('qrCameraError').classList.add('hidden');
+      document.getElementById('manualQrInput').value = '';
+      document.getElementById('qrScanStatusText').innerText = 'កំពុងបើកកាមេរ៉ា...';
+      await startQrCamera();
+    }
+
+    async function startQrCamera() {
+      stopQrCamera();
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showQrCameraError('កម្មវិធីរុករកនេះមិនគាំទ្រការបើកកាមេរ៉ាទេ (សូមបើកលើ HTTPS ឬវាយកូដខាងក្រោម)។');
+        return;
+      }
+      try {
+        qrVideoStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: qrFacingMode }
+        });
+        const video = document.getElementById('qrVideo');
+        video.srcObject = qrVideoStream;
+        await video.play();
+        document.getElementById('qrScanStatusText').innerText = 'កំពុងស្កេនកូដ QR...';
+        scanQrFrame();
+      } catch (err) {
+        showQrCameraError('មិនមានសិទ្ធិប្រើកាមេរ៉ា ឬឧបករណ៍មិនមានកាមេរ៉ា។ សូមវាយកូដបុគ្គលិកខាងក្រោម។');
+      }
+    }
+
+    function showQrCameraError(msg) {
+      document.getElementById('qrCameraErrorMsg').innerText = msg;
+      document.getElementById('qrCameraError').classList.remove('hidden');
+      document.getElementById('qrScanStatusText').innerText = 'ប្រើប្រអប់បញ្ចូលកូដខាងក្រោម';
+    }
+
+    function stopQrCamera() {
+      if (qrScanAnimFrame) {
+        cancelAnimationFrame(qrScanAnimFrame);
+        qrScanAnimFrame = null;
+      }
+      if (qrVideoStream) {
+        qrVideoStream.getTracks().forEach(t => t.stop());
+        qrVideoStream = null;
+      }
+      const video = document.getElementById('qrVideo');
+      if (video) video.srcObject = null;
+    }
+
+    function closeQrScanner() {
+      stopQrCamera();
+      document.getElementById('qrScannerModal').classList.add('hidden');
+    }
+
+    async function switchScannerCamera() {
+      qrFacingMode = qrFacingMode === 'environment' ? 'user' : 'environment';
+      await startQrCamera();
+    }
+
+    async function scanQrFrame() {
+      const video = document.getElementById('qrVideo');
+      const modal = document.getElementById('qrScannerModal');
+      if (modal.classList.contains('hidden') || !qrVideoStream) return;
+
+      if (video.readyState === video.HAVE_ENOUGH_DATA) {
+        const canvas = document.getElementById('qrScanCanvas');
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+        let decodedText = null;
+        if ('BarcodeDetector' in window) {
+          try {
+            const detector = new BarcodeDetector({ formats: ['qr_code'] });
+            const codes = await detector.detect(canvas);
+            if (codes && codes.length > 0) decodedText = codes[0].rawValue;
+          } catch (e) {}
+        }
+
+        if (!decodedText && typeof jsQR === 'function') {
+          try {
+            const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const code = jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: 'dontInvert' });
+            if (code && code.data) decodedText = code.data;
+          } catch (e) {}
+        }
+
+        if (decodedText) {
+          closeQrScanner();
+          processScannedQrText(decodedText);
+          return;
+        }
+      }
+
+      qrScanAnimFrame = requestAnimationFrame(scanQrFrame);
+    }
+
+    function handleManualQrSubmit(e) {
+      e.preventDefault();
+      const val = document.getElementById('manualQrInput').value.trim();
+      if (!val) return;
+      closeQrScanner();
+      processScannedQrText(val);
+    }
+
+    function processScannedQrText(rawText) {
+      const text = String(rawText || '').trim();
+      if (!text) return;
+
+      let staffCode = '';
+      let isKioskCode = false;
+
+      if (text.toUpperCase() === 'KIOSK') {
+        isKioskCode = true;
+      } else if (text.includes('?')) {
+        try {
+          const parsedUrl = new URL(text, window.location.href);
+          if (parsedUrl.searchParams.get('staff')) staffCode = parsedUrl.searchParams.get('staff').trim();
+          else if (parsedUrl.searchParams.get('kiosk')) isKioskCode = true;
+        } catch (e) {}
+      }
+
+      if (!staffCode && !isKioskCode) {
+        const m = text.match(/staff=([A-Za-z0-9_-]+)/i);
+        if (m) staffCode = m[1];
+        else if (/kiosk=1/i.test(text)) isKioskCode = true;
+        else staffCode = text;
+      }
+
+      if (isKioskCode) {
+        isKioskMode = true;
+        document.getElementById('staffSelect').value = '';
+        document.getElementById('staffQuickSearch').value = '';
+        populateStaffDropdowns();
+        showQrScanBanner(
+          'ស្កេន QR រួមសាលាជោគជ័យ!',
+          'សូមវាយស្វែងរក ឬចុចលើឈ្មោះរបស់អ្នកខាងក្រោម ដើម្បីចុះវត្តមាន'
+        );
+        showToast('សូមស្វែងរក និងជ្រើសរើសឈ្មោះរបស់អ្នក!', 'success');
+        document.getElementById('staffQuickSearch').focus();
+        return;
+      }
+
+      const staff = appData.staff.find(
+        s => s.id.toLowerCase() === staffCode.toLowerCase() || s.name.toLowerCase() === staffCode.toLowerCase()
+      );
+
+      if (staff) {
+        document.getElementById('staffQuickSearch').value = '';
+        populateStaffDropdowns();
+        document.getElementById('staffSelect').value = staff.id;
+        onStaffSelected();
+        showQrScanBanner(
+          `ស្កេន QR ជោគជ័យ៖ ${staff.name} (${staff.id})`,
+          `${staff.role}${staff.subject ? ' • ' + staff.subject : ''} — សូមចុចប៊ូតុងចូល/ចេញខាងក្រោម`
+        );
+        showToast(`ស្វាគមន៍ ${staff.name}! សូមចុចប៊ូតុងចូល/ចេញ`, 'success');
+      } else {
+        showToast(`រកមិនឃើញបុគ្គលិកសម្រាប់កូដ "${staffCode}" ទេ!`, 'error');
       }
     }
 
     // Modern Animated Toast Notification
+    let toastTimer = null;
     function showToast(msg, type = 'success') {
       const toast = document.getElementById('toast');
       const icon = document.getElementById('toastIcon');
@@ -1971,7 +3737,8 @@
       }
 
       toast.classList.remove('hidden');
-      setTimeout(() => { toast.classList.add('hidden'); }, 3500);
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.classList.add('hidden'); }, 3500);
     }
 
     loadData();
